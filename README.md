@@ -12,7 +12,7 @@ Web app nhắc lịch chăm sóc bể cá / thủy sinh tại nhà: cho ăn, tha
 
 ## Trạng thái
 
-MVP1 đang phát triển trên nhánh `feature/mvp1`. Đã xong M0 (tài liệu), M1 (scaffold), M2 (schema, repository, nền tảng BE), M3 (đăng ký, đăng nhập), M4 (quản lý bể và cá), M5 (lịch chăm và tính lịch), M6 (hoàn thành, tạm hoãn, trang Hôm nay, lịch sử), M7 (thông báo trong app, tạo trước 30 phút khi gần tới giờ hẹn), M8 (PWA và Web Push). Xem milestone ở mục 11 của [docs/spec.md](docs/spec.md).
+MVP1 đã xong toàn bộ milestone M0 đến M9 (xem mục 11 của [docs/spec.md](docs/spec.md)): đăng ký/đăng nhập, quản lý bể và cá, lịch chăm, trang Hôm nay (hoàn thành/tạm hoãn), lịch sử, thông báo trong app, PWA + Web Push, giới hạn tốc độ đăng nhập, CI. Phần còn lại là triển khai (xem mục bên dưới).
 
 ## Chạy local
 
@@ -80,11 +80,27 @@ Test backend: `cd be; .\mvnw verify` (chạy trên H2, không cần MySQL).
 
 **CI** (`.github/workflows/ci.yml`) chạy trên mỗi pull request và khi push vào `main`, gồm hai job: `frontend` (lint, typecheck, test, build) và `backend` (`mvnw verify` trên H2). Không cần secret.
 
-**Triển khai.** Vercel chỉ host frontend; backend Spring Boot cần một máy chủ chạy liên tục (bộ lập lịch thông báo chạy mỗi phút).
+**Triển khai (Vercel + Railway).** Vercel chỉ host frontend; backend Spring Boot cần chạy liên tục (bộ lập lịch thông báo chạy mỗi phút), nên không dùng gói "ngủ khi không có truy cập". Chi phí ước tính: Vercel Hobby miễn phí, Railway Hobby khoảng 5 USD/tháng (gồm cả MySQL); xem lại trang giá trước khi nâng cấp. Không cần mua tên miền: `*.vercel.app` và `*.up.railway.app` đã có HTTPS.
 
-1. **Backend trước:** host có HTTPS (Render, Railway, Fly, VPS...) kèm MySQL 8. Flyway tự chạy migration khi khởi động. Biến môi trường: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET` (ngẫu nhiên, từ 32 ký tự, giữ cố định), `CORS_ALLOWED_ORIGIN=https://<app>.vercel.app`, và ba biến `VAPID_*` nếu bật push. Health check: `/actuator/health`. Repo chưa có Dockerfile cho backend.
-2. **Vercel:** Add New Project, import repo, đặt **Root Directory** là `fe`, framework Vite (build `npm run build`, output `dist`). `fe/vercel.json` đã lo việc mở thẳng các đường dẫn như `/tanks` và không cache `sw.js`.
-3. **Biến môi trường trên Vercel:** `VITE_API_BASE_URL=https://<domain-backend>` (không kèm `/api`). Đổi giá trị thì phải Redeploy.
-4. Merge vào `main` là lên Production, mỗi PR có một địa chỉ Preview. Đăng nhập trên Preview bị CORS chặn trừ khi thêm địa chỉ đó vào `CORS_ALLOWED_ORIGIN`.
-5. **GitHub:** Settings, Branches, thêm rule cho `main`: bắt buộc pull request và hai check `frontend`, `backend`.
-6. Kiểm tra sau triển khai: đăng ký, đăng nhập, F5 ở `/tanks`; trên iPhone thêm vào Màn hình chính rồi bật thông báo.
+1. **Sinh khoá bí mật** (chạy trên máy bạn, không commit):
+   - `JWT_SECRET`: lệnh PowerShell ở mục "Chạy local".
+   - Cặp khoá VAPID: `cd be; .\mvnw -q compile; java -cp target/classes com.fishcaring.service.VapidKeyGenerator`.
+2. **Railway, backend:** New Project, Deploy from GitHub repo, chọn repo này; ở Settings của service đặt **Root Directory** là `be` (Railway tự dùng `be/Dockerfile`). Trong Networking bấm Generate Domain để lấy địa chỉ HTTPS. Health check path: `/actuator/health`.
+3. **Railway, MySQL:** trong cùng project, New, Database, MySQL. Rồi ở service backend, tab Variables, thêm (cú pháp `${{...}}` là tham chiếu biến của service MySQL, tên service MySQL của bạn có thể khác):
+
+   | Biến | Giá trị |
+   |---|---|
+   | `DB_URL` | `jdbc:mysql://${{MySQL.MYSQLHOST}}:${{MySQL.MYSQLPORT}}/${{MySQL.MYSQLDATABASE}}` |
+   | `DB_USERNAME` | `${{MySQL.MYSQLUSER}}` |
+   | `DB_PASSWORD` | `${{MySQL.MYSQLPASSWORD}}` |
+   | `JWT_SECRET` | chuỗi ngẫu nhiên từ 32 ký tự, giữ cố định |
+   | `CORS_ALLOWED_ORIGIN` | `https://<app>.vercel.app` (địa chỉ Production của Vercel, không có dấu `/` ở cuối) |
+   | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | khoá ở bước 1, `mailto:email-của-bạn` |
+
+   Flyway tự tạo bảng ở lần chạy đầu. Railway tự đặt `PORT`, backend đã đọc biến này. Không đặt `VITE_*` hay bí mật nào khác vào repo.
+4. **Vercel:** project đã có, kiểm tra **Root Directory** là `fe`, rồi ở Settings, Environment Variables đặt `VITE_API_BASE_URL=https://<domain-railway>` (không kèm `/api`, không có dấu `/` ở cuối) cho môi trường Production, rồi Redeploy. `fe/vercel.json` đã lo việc mở thẳng các đường dẫn như `/tanks` và không cache `sw.js`.
+5. Merge vào `main` là lên Production, mỗi PR có một địa chỉ Preview. Đăng nhập trên Preview bị CORS chặn trừ khi thêm địa chỉ đó vào `CORS_ALLOWED_ORIGIN` (ngăn cách bằng dấu phẩy).
+6. **GitHub:** Settings, Branches, thêm rule cho `main`: bắt buộc pull request và hai check `frontend`, `backend`.
+7. **Kiểm tra sau triển khai:** mở `https://<domain-railway>/actuator/health` thấy `UP`; đăng ký, tạo bể, đặt lịch, F5 ở `/tanks`; trên iPhone thêm vào Màn hình chính rồi bật thông báo ở Cài đặt; chờ thông báo đến giờ (đặt lịch gần giờ hiện tại).
+
+**Lưu ý vận hành.** Giới hạn đăng nhập/đăng ký (20 lần mỗi IP trong 15 phút) đếm trong bộ nhớ, nên chỉ đúng khi chạy một instance backend; chạy nhiều instance thì cần chuyển sang kho dùng chung. Dữ liệu nằm trong MySQL của Railway: bật sao lưu hoặc xuất dump định kỳ. Ảnh Docker chưa được build thử trong môi trường phát triển; lần deploy đầu hãy xem log build trên Railway.
