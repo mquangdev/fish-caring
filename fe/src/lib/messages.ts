@@ -10,6 +10,7 @@ const BY_CODE: Record<string, string> = {
   BAD_REQUEST: 'Yêu cầu không hợp lệ. Vui lòng thử lại.',
   NOT_FOUND: 'Không tìm thấy dữ liệu.',
   CONFLICT: 'Thông tin này đã tồn tại.',
+  TOO_MANY_REQUESTS: 'Bạn thử quá nhiều lần. Vui lòng đợi vài phút rồi thử lại.',
   INTERNAL_ERROR: 'Máy chủ đang gặp sự cố. Vui lòng thử lại sau.',
 }
 
