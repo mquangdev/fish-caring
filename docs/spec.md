@@ -258,7 +258,7 @@ POST   /api/push/subscribe         { endpoint, keys: { p256dh, auth } }
 DELETE /api/push/subscribe         { endpoint }
 ```
 
-Mã trạng thái: 400 (validation), 401 (chưa đăng nhập/token sai), 404 (không thấy hoặc không thuộc user), 409 (email đã tồn tại).
+Mã trạng thái: 400 (validation), 401 (chưa đăng nhập/token sai), 404 (không thấy hoặc không thuộc user), 409 (email đã tồn tại), 429 (thử đăng nhập/đăng ký quá nhiều lần).
 
 ## 9. Bảo mật và phi chức năng
 
@@ -266,7 +266,7 @@ Mã trạng thái: 400 (validation), 401 (chưa đăng nhập/token sai), 404 (k
 - Mọi truy vấn dữ liệu luôn lọc theo user đang đăng nhập
 - Không ghi log mật khẩu, token, khoá push, endpoint push
 - `endpoint` push do người dùng gửi rồi server gọi tới, nên chống SSRF: chỉ nhận URL `https` (tối đa 512 ký tự, cổng mặc định, không có user/password), host là tên miền công khai (không phải địa chỉ IP, `localhost`, `*.local`, `*.internal`) và **phân giải ra địa chỉ công khai** (không loopback, private, link-local, CGNAT, multicast, IPv6 ULA); kiểm tra lúc đăng ký và lại ngay trước khi gửi. Khoá `p256dh` phải là điểm P-256 hợp lệ 65 byte, `auth` 16 byte
-- Giới hạn tốc độ đăng nhập/đăng ký cơ bản là việc làm sau; ghi chú lại khi triển khai public
+- Giới hạn tốc độ đăng nhập/đăng ký: tối đa 20 lần mỗi địa chỉ IP và mỗi route trong 15 phút (`AuthRateLimitFilter`, đếm trong bộ nhớ của một instance), vượt thì trả `429 TOO_MANY_REQUESTS` kèm `Retry-After`. Chỉnh bằng `RATE_LIMIT_MAX_ATTEMPTS`, `RATE_LIMIT_WINDOW_MINUTES`, tắt bằng `RATE_LIMIT_ENABLED=false`. Sau proxy của host, backend đọc IP thật từ `X-Forwarded-For` (`server.forward-headers-strategy=native`)
 - Tải nhanh trên mạng di động; service worker chỉ xử lý push, không cache gì (kể cả tài nguyên tĩnh)
 - Truy cập cơ bản: nhãn cho nút icon, tương phản đủ ở cả sáng và tối
 - Không tracking bên thứ ba
@@ -350,11 +350,11 @@ Trạng thái: `[x]` xong, `[ ]` chưa làm.
 - Phạm vi FE: `manifest`, icon, service worker (`push`, `notificationclick` mở `/`), nút "Bật/Tắt thông báo" ở `/settings` và banner ở Hôm nay, hướng dẫn cài vào Màn hình chính cho iOS, ẩn nút khi trình duyệt không hỗ trợ
 - Tiêu chí hoàn thành: trên Chrome (desktop hoặc Android) nhận được push khi đến giờ kể cả đóng tab; bấm thông báo mở trang Hôm nay. iOS chỉ kiểm thử được khi có HTTPS và đã cài PWA (kiểm thử iOS có thể làm sau khi triển khai)
 
-### [ ] M9. Hoàn thiện và phát hành bản thử
+### [x] M9. Hoàn thiện và phát hành bản thử
 - Phạm vi: rà mobile 390px và chế độ sáng/tối, trạng thái rỗng/tải/lỗi mọi màn hình, trang 404, README hướng dẫn chạy từ đầu, GitHub Actions CI (BE `verify`, FE lint/typecheck/test/build), rà bảo mật mục 9
 - Tiêu chí hoàn thành: người mới clone repo chạy được toàn bộ theo README; CI xanh; đi hết luồng của mục 1 (đăng ký, tạo bể, đặt lịch, nhận thông báo, hoàn thành/hoãn) không lỗi; không còn lỗi console; PR `feature/mvp1` sẵn sàng merge vào `main`
 
-Triển khai: FE trên Vercel (thư mục gốc `fe`, `fe/vercel.json`), gọi thẳng domain backend qua `VITE_API_BASE_URL`; backend chạy ở host khác. CI GitHub Actions có hai job `frontend` và `backend`.
+Triển khai: FE trên Vercel (thư mục gốc `fe`, `fe/vercel.json`), gọi thẳng domain backend qua `VITE_API_BASE_URL`; backend chạy ở host khác (khuyến nghị Railway: backend dùng `be/Dockerfile`, kèm MySQL của Railway; xem README). Các trang ngoài Hôm nay/Đăng nhập/Đăng ký được tải theo nhu cầu (`React.lazy`) để bản đầu nhẹ. CI GitHub Actions có hai job `frontend` và `backend`.
 
 ### Thứ tự và phụ thuộc
 

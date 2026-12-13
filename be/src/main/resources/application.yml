@@ -10,7 +10,9 @@ spring:
     locations: classpath:db/migration
 
 server:
-  port: 8080
+  port: ${PORT:8080}
+  # Behind the host's proxy: use X-Forwarded-For so the client address (rate limit) is the real one
+  forward-headers-strategy: native
 
 management:
   endpoints:
@@ -27,3 +29,8 @@ app:
     public-key: ${VAPID_PUBLIC_KEY:}
     private-key: ${VAPID_PRIVATE_KEY:}
     subject: ${VAPID_SUBJECT:}
+  # Register and login: attempts per client address and route within the window (429 after that)
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    max-attempts: ${RATE_LIMIT_MAX_ATTEMPTS:20}
+    window-minutes: ${RATE_LIMIT_WINDOW_MINUTES:15}

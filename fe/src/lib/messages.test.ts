@@ -8,6 +8,12 @@ describe('messages', () => {
     expect(errorMessage(new ApiError(0, NETWORK_ERROR, 'x'))).toBe('Không kết nối được máy chủ. Vui lòng thử lại.')
   })
 
+  it('tells the user to wait after too many attempts', () => {
+    expect(errorMessage(new ApiError(429, 'TOO_MANY_REQUESTS', 'x'))).toBe(
+      'Bạn thử quá nhiều lần. Vui lòng đợi vài phút rồi thử lại.',
+    )
+  })
+
   it('lets a screen reword a code', () => {
     const conflict = new ApiError(409, 'CONFLICT', 'x')
     expect(errorMessage(conflict, { CONFLICT: 'Email này đã được đăng ký.' })).toBe('Email này đã được đăng ký.')

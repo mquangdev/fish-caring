@@ -1,7 +1,9 @@
 package com.fishcaring.config;
 
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -13,10 +15,12 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
 import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import tools.jackson.databind.ObjectMapper;
 
 /** Stateless security: Bearer JWT (HS256) for every route except register, login and health. */
 @Configuration
@@ -25,7 +29,16 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    RestAuthenticationEntryPoint entryPoint,
-                                                   RestAccessDeniedHandler accessDeniedHandler) throws Exception {
+                                                   RestAccessDeniedHandler accessDeniedHandler,
+                                                   ObjectMapper objectMapper,
+                                                   @Value("${app.rate-limit.enabled:true}") boolean rateLimitEnabled,
+                                                   @Value("${app.rate-limit.max-attempts:20}") int maxAttempts,
+                                                   @Value("${app.rate-limit.window-minutes:15}") int windowMinutes)
+            throws Exception {
+        if (rateLimitEnabled) {
+            http.addFilterBefore(new AuthRateLimitFilter(objectMapper, maxAttempts,
+                    Duration.ofMinutes(windowMinutes), System::nanoTime), BearerTokenAuthenticationFilter.class);
+        }
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
