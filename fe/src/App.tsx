@@ -1,40 +1,56 @@
+import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { AppLayout } from '@/components/AppLayout'
 import { RequireAuth } from '@/components/RequireAuth'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Toaster } from '@/components/ui/sonner'
 import HomePage from '@/pages/HomePage'
 import LoginPage from '@/pages/LoginPage'
 import NotFoundPage from '@/pages/NotFoundPage'
-import NotificationsPage from '@/pages/NotificationsPage'
 import RegisterPage from '@/pages/RegisterPage'
-import SettingsPage from '@/pages/SettingsPage'
-import TankDetailPage from '@/pages/TankDetailPage'
-import TankFormPage from '@/pages/TankFormPage'
-import TaskFormPage from '@/pages/TaskFormPage'
-import TanksPage from '@/pages/TanksPage'
+
+// The first screens (home, login, register) load with the app; the rest load when first opened.
+const NotificationsPage = lazy(() => import('@/pages/NotificationsPage'))
+const SettingsPage = lazy(() => import('@/pages/SettingsPage'))
+const TankDetailPage = lazy(() => import('@/pages/TankDetailPage'))
+const TankFormPage = lazy(() => import('@/pages/TankFormPage'))
+const TaskFormPage = lazy(() => import('@/pages/TaskFormPage'))
+const TanksPage = lazy(() => import('@/pages/TanksPage'))
+
+function PageFallback() {
+  return (
+    <div role="status" aria-label="Đang tải trang" className="space-y-4 p-4">
+      <Skeleton className="h-8 w-1/2" />
+      <Skeleton className="h-24 w-full" />
+      <Skeleton className="h-24 w-full" />
+    </div>
+  )
+}
 
 export default function App() {
   return (
     <>
-      <Routes>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-        <Route element={<RequireAuth />}>
-          <Route element={<AppLayout />}>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/tanks" element={<TanksPage />} />
-            <Route path="/tanks/new" element={<TankFormPage />} />
-            <Route path="/tanks/:id" element={<TankDetailPage />} />
-            <Route path="/tanks/:id/edit" element={<TankFormPage />} />
-            <Route path="/tanks/:id/tasks/new" element={<TaskFormPage />} />
-            <Route path="/tasks/new" element={<TaskFormPage />} />
-            <Route path="/tasks/:taskId/edit" element={<TaskFormPage />} />
-            <Route path="/notifications" element={<NotificationsPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
+      <Suspense fallback={<PageFallback />}>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route element={<RequireAuth />}>
+            <Route element={<AppLayout />}>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/tanks" element={<TanksPage />} />
+              <Route path="/tanks/new" element={<TankFormPage />} />
+              <Route path="/tanks/:id" element={<TankDetailPage />} />
+              <Route path="/tanks/:id/edit" element={<TankFormPage />} />
+              <Route path="/tanks/:id/tasks/new" element={<TaskFormPage />} />
+              <Route path="/tasks/new" element={<TaskFormPage />} />
+              <Route path="/tasks/:taskId/edit" element={<TaskFormPage />} />
+              <Route path="/notifications" element={<NotificationsPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+            </Route>
           </Route>
-        </Route>
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </Suspense>
       <Toaster />
     </>
   )

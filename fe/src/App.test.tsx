@@ -31,15 +31,15 @@ describe('App routes', () => {
     mockApi({ 'GET /tanks': { status: 200, data: [] } })
     renderWithProviders(<App />, { route: '/tanks', auth: LOGGED_IN })
 
-    expect(screen.getByRole('heading', { name: 'Bể của tôi' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Bể của tôi' })).toBeInTheDocument()
     expect(await screen.findByText('Chưa có bể nào')).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Điều hướng chính' })).toBeInTheDocument()
   })
 
-  it('opens the add tank form before treating "new" as an id', () => {
+  it('opens the add tank form before treating "new" as an id', async () => {
     renderWithProviders(<App />, { route: '/tanks/new', auth: LOGGED_IN })
 
-    expect(screen.getByRole('heading', { name: 'Thêm bể' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Thêm bể' })).toBeInTheDocument()
   })
 
   it('opens the edit form for a tank id', async () => {
@@ -63,7 +63,7 @@ describe('App routes', () => {
     })
     renderWithProviders(<App />, { route: '/tanks/7/edit', auth: LOGGED_IN })
 
-    expect(screen.getByRole('heading', { name: 'Sửa bể' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Sửa bể' })).toBeInTheDocument()
     expect(await screen.findByLabelText('Tên bể')).toHaveValue('Bể 7')
   })
 
