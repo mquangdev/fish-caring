@@ -1,5 +1,6 @@
 import { Pencil, Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { TaskTypeIcon } from '@/components/TaskTypeIcon'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { formatDateTime } from '@/lib/format'
@@ -17,10 +18,11 @@ interface TaskCardProps {
 export function TaskCard({ task, toggling, onToggle, onDelete }: TaskCardProps) {
   const detail = describeDetail(task)
   return (
-    <li className="flex flex-col gap-2 rounded-xl border bg-card px-4 py-3">
+    <li className="flex flex-col gap-2 rounded-2xl border bg-card px-4 py-3 shadow-sm">
       <div className="flex items-start gap-3">
+        <TaskTypeIcon type={task.type} />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-medium">{task.title}</p>
+          <p className="truncate font-semibold">{task.title}</p>
           {detail ? <p className="text-sm">{detail}</p> : null}
           <p className="text-sm text-muted-foreground">{describeRepeat(task)}</p>
           <p className="text-sm text-muted-foreground">

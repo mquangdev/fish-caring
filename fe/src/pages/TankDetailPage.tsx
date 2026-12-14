@@ -1,4 +1,4 @@
-import { ArrowLeft, Fish } from 'lucide-react'
+import { ArrowLeft, Fish, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -7,11 +7,14 @@ import { EmptyState } from '@/components/EmptyState'
 import { CareLogList } from '@/components/CareLogList'
 import { TaskList } from '@/components/TaskList'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { FishIllustration } from '@/components/FishIllustration'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatDate, formatDimensions, formatLiters } from '@/lib/format'
 import { parseId } from '@/lib/ids'
 import { fishStatusLabel } from '@/lib/labels'
+import { tankTone } from '@/lib/taskStyle'
+import { cn } from '@/lib/utils'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import { fetchTankLogs } from '@/store/logsSlice'
 import { clearCurrent, deleteTank, fetchTank } from '@/store/tanksSlice'
@@ -105,121 +108,135 @@ export default function TankDetailPage() {
     }
   }
 
+  const aliveCount = totalOf(tank.fish.filter((item) => item.status === 'ALIVE'))
+
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center gap-2">
+    <div className="flex flex-col gap-5">
+      <div className="flex items-center gap-1">
         {backButton}
-        <h1 className="min-w-0 flex-1 truncate text-2xl font-bold">{tank.name}</h1>
+        <span className="min-w-0 flex-1" />
+        <Button asChild variant="outline" size="sm">
+          <Link to={`/tanks/${tank.id}/edit`}>
+            <Pencil aria-hidden="true" />
+            Sửa bể
+          </Link>
+        </Button>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Thông tin bể</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-            {tank.volumeLiters !== null ? (
-              <>
-                <dt className="text-muted-foreground">Thể tích</dt>
-                <dd>{formatLiters(tank.volumeLiters)}</dd>
-              </>
-            ) : null}
-            {tank.lengthCm !== null && tank.widthCm !== null && tank.heightCm !== null ? (
-              <>
-                <dt className="text-muted-foreground">Kích thước</dt>
-                <dd>{formatDimensions(tank.lengthCm, tank.widthCm, tank.heightCm)}</dd>
-              </>
-            ) : null}
-            {tank.setupDate ? (
-              <>
-                <dt className="text-muted-foreground">Ngày setup</dt>
-                <dd>{formatDate(tank.setupDate)}</dd>
-              </>
-            ) : null}
-            {tank.note ? (
-              <>
-                <dt className="text-muted-foreground">Ghi chú</dt>
-                <dd className="whitespace-pre-wrap">{tank.note}</dd>
-              </>
-            ) : null}
-          </dl>
-        </CardContent>
-      </Card>
-
-      <section aria-labelledby="tasks-heading" className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-3">
-          <h2 id="tasks-heading" className="text-lg font-semibold">
-            Lịch chăm
-          </h2>
-          {tank.tasks.length > 0 ? (
-            <Button asChild variant="outline" size="sm">
-              <Link to={`/tanks/${tank.id}/tasks/new`}>Thêm lịch chăm</Link>
-            </Button>
-          ) : null}
+      <header className="flex flex-col gap-4 rounded-2xl border bg-card p-4 shadow-sm">
+        <div className="flex items-center gap-3">
+          <span
+            className={cn('flex size-16 shrink-0 items-center justify-center rounded-2xl', tankTone(tank.id))}
+            aria-hidden="true"
+          >
+            <Fish className="size-8" />
+          </span>
+          <h1 className="min-w-0 flex-1 text-2xl leading-tight font-bold break-words">{tank.name}</h1>
         </div>
-        {tank.tasks.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-4 py-6 text-center">
-            <p className="text-sm text-muted-foreground">Chưa có lịch chăm</p>
-            <Button asChild variant="outline">
-              <Link to={`/tanks/${tank.id}/tasks/new`}>Thêm lịch chăm</Link>
-            </Button>
-          </div>
-        ) : (
-          <TaskList tasks={tank.tasks} onChanged={() => void dispatch(fetchTank(tank.id))} />
-        )}
-      </section>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+          <dt className="text-muted-foreground">Cá còn sống</dt>
+          <dd className="font-medium">{aliveCount} con</dd>
+          {tank.volumeLiters !== null ? (
+            <>
+              <dt className="text-muted-foreground">Thể tích</dt>
+              <dd className="font-medium">{formatLiters(tank.volumeLiters)}</dd>
+            </>
+          ) : null}
+          {tank.lengthCm !== null && tank.widthCm !== null && tank.heightCm !== null ? (
+            <>
+              <dt className="text-muted-foreground">Kích thước</dt>
+              <dd className="font-medium">{formatDimensions(tank.lengthCm, tank.widthCm, tank.heightCm)}</dd>
+            </>
+          ) : null}
+          {tank.setupDate ? (
+            <>
+              <dt className="text-muted-foreground">Ngày setup</dt>
+              <dd className="font-medium">{formatDate(tank.setupDate)}</dd>
+            </>
+          ) : null}
+          {tank.note ? (
+            <>
+              <dt className="text-muted-foreground">Ghi chú</dt>
+              <dd className="whitespace-pre-wrap">{tank.note}</dd>
+            </>
+          ) : null}
+        </dl>
+      </header>
 
-      <section aria-labelledby="logs-heading" className="flex flex-col gap-3">
-        <h2 id="logs-heading" className="text-lg font-semibold">
-          Lịch sử chăm
-        </h2>
-        <CareLogList
-          logs={tankLogsFor === tank.id ? tankLogs : []}
-          status={tankLogsFor === tank.id ? tankStatus : 'idle'}
-          error={tankError}
-          onRetry={() => void dispatch(fetchTankLogs(tank.id))}
-        />
-      </section>
+      <Tabs defaultValue="tasks" className="flex flex-col gap-4">
+        <TabsList aria-label="Nội dung của bể">
+          <TabsTrigger value="tasks">Lịch chăm</TabsTrigger>
+          <TabsTrigger value="fish">Cá</TabsTrigger>
+          <TabsTrigger value="logs">Lịch sử</TabsTrigger>
+        </TabsList>
 
-      <section aria-labelledby="fish-heading" className="flex flex-col gap-3">
-        <h2 id="fish-heading" className="text-lg font-semibold">
-          Cá trong bể
-        </h2>
-        {tank.fish.length === 0 ? (
-          <p className="rounded-xl border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
-            Chưa có cá nào. Bấm “Sửa bể” để thêm cá.
-          </p>
-        ) : (
-          STATUS_ORDER.map((status) => {
-            const group = tank.fish.filter((item) => item.status === status)
-            if (group.length === 0) return null
-            return (
-              <div key={status} className="flex flex-col gap-2">
-                <h3 className="text-sm font-medium text-muted-foreground">
-                  {fishStatusLabel(status)} · {totalOf(group)} con
-                </h3>
-                <ul className="flex flex-col gap-2">
-                  {group.map((item) => (
-                    <li key={item.id} className="flex items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3">
-                      <span className="min-w-0 flex-1 truncate">{item.speciesName}</span>
-                      <span className="shrink-0 font-medium">{item.quantity} con</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )
-          })
-        )}
-      </section>
+        <TabsContent value="tasks" className="flex flex-col gap-3">
+          {tank.tasks.length === 0 ? (
+            <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed bg-card/60 px-4 py-8 text-center">
+              <FishIllustration className="h-14" />
+              <p className="text-sm text-muted-foreground">Chưa có lịch chăm</p>
+              <Button asChild>
+                <Link to={`/tanks/${tank.id}/tasks/new`}>Thêm lịch chăm</Link>
+              </Button>
+            </div>
+          ) : (
+            <>
+              <TaskList tasks={tank.tasks} onChanged={() => void dispatch(fetchTank(tank.id))} />
+              <Button asChild variant="outline">
+                <Link to={`/tanks/${tank.id}/tasks/new`}>
+                  <Plus aria-hidden="true" />
+                  Thêm lịch chăm
+                </Link>
+              </Button>
+            </>
+          )}
+        </TabsContent>
 
-      <div className="flex flex-col gap-3">
-        <Button asChild size="lg">
-          <Link to={`/tanks/${tank.id}/edit`}>Sửa bể</Link>
-        </Button>
-        <Button variant="outline" className="text-destructive" onClick={() => setConfirmOpen(true)}>
-          Xoá bể
-        </Button>
-      </div>
+        <TabsContent value="fish" className="flex flex-col gap-3">
+          {tank.fish.length === 0 ? (
+            <p className="rounded-2xl border border-dashed bg-card/60 px-4 py-8 text-center text-sm text-muted-foreground">
+              Chưa có cá nào. Bấm “Sửa bể” để thêm cá.
+            </p>
+          ) : (
+            STATUS_ORDER.map((status) => {
+              const group = tank.fish.filter((item) => item.status === status)
+              if (group.length === 0) return null
+              return (
+                <div key={status} className="flex flex-col gap-2">
+                  <h3 className="text-sm font-semibold text-muted-foreground">
+                    {fishStatusLabel(status)} · {totalOf(group)} con
+                  </h3>
+                  <ul className="flex flex-col gap-2">
+                    {group.map((item) => (
+                      <li
+                        key={item.id}
+                        className="flex items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 shadow-sm"
+                      >
+                        <span className="min-w-0 flex-1 truncate">{item.speciesName}</span>
+                        <span className="shrink-0 font-semibold">{item.quantity} con</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )
+            })
+          )}
+        </TabsContent>
+
+        <TabsContent value="logs">
+          <CareLogList
+            logs={tankLogsFor === tank.id ? tankLogs : []}
+            status={tankLogsFor === tank.id ? tankStatus : 'idle'}
+            error={tankError}
+            onRetry={() => void dispatch(fetchTankLogs(tank.id))}
+          />
+        </TabsContent>
+      </Tabs>
+
+      <Button variant="ghost" className="self-center text-destructive" onClick={() => setConfirmOpen(true)}>
+        <Trash2 aria-hidden="true" />
+        Xoá bể
+      </Button>
 
       <ConfirmDialog
         open={confirmOpen}

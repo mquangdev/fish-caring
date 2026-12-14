@@ -6,6 +6,7 @@ import { DateField } from '@/components/DateField'
 import { EmptyState } from '@/components/EmptyState'
 import { FishListEditor } from '@/components/FishListEditor'
 import { FormField } from '@/components/FormField'
+import { StickyActions } from '@/components/StickyActions'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { SegmentedControl } from '@/components/ui/segmented-control'
@@ -226,6 +227,7 @@ export default function TankFormPage() {
           </p>
         ) : null}
 
+        <section aria-label="Thông tin bể" className="flex flex-col gap-5 rounded-2xl border bg-card p-4 shadow-sm">
         <FormField
           id="name"
           label="Tên bể"
@@ -317,22 +319,26 @@ export default function TankFormPage() {
           ) : null}
         </div>
 
-        <FishListEditor
-          rows={rows}
-          onChange={setRows}
-          errors={errors.rows}
-          listError={fishServerError}
-          disabled={saving}
-        />
+        </section>
 
-        <div className="flex flex-col gap-3 pt-2">
-          <Button type="submit" size="lg" disabled={saving}>
-            {saving ? 'Đang lưu...' : 'Lưu'}
-          </Button>
-          <Button asChild variant="outline">
+        <section aria-label="Cá trong bể" className="rounded-2xl border bg-card p-4 shadow-sm">
+          <FishListEditor
+            rows={rows}
+            onChange={setRows}
+            errors={errors.rows}
+            listError={fishServerError}
+            disabled={saving}
+          />
+        </section>
+
+        <StickyActions>
+          <Button asChild variant="outline" size="lg">
             <Link to={backTo}>Huỷ</Link>
           </Button>
-        </div>
+          <Button type="submit" size="lg" className="flex-1" disabled={saving}>
+            {saving ? 'Đang lưu...' : 'Lưu'}
+          </Button>
+        </StickyActions>
       </form>
     </div>
   )

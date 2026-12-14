@@ -113,6 +113,7 @@ describe('TankDetailPage', () => {
     mockApi({ 'GET /tanks/7': { status: 200, data: TANK } })
     renderDetail()
 
+    await userEvent.click(await screen.findByRole('tab', { name: 'Cá' }))
     expect(await screen.findByText('Còn sống · 11 con')).toBeInTheDocument()
     expect(screen.getByText('Đã chết · 3 con')).toBeInTheDocument()
     const items = screen.getAllByRole('listitem').map((li) => li.textContent ?? '')
@@ -130,6 +131,7 @@ describe('TankDetailPage', () => {
     expect(screen.queryByText('Thể tích')).not.toBeInTheDocument()
     expect(screen.queryByText('Ngày setup')).not.toBeInTheDocument()
     expect(screen.queryByText('Ghi chú')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('tab', { name: 'Cá' }))
     expect(screen.getByText(/Chưa có cá nào/)).toBeInTheDocument()
   })
 
@@ -231,15 +233,17 @@ describe('TankDetailPage', () => {
       })
       renderDetail()
 
-      const section = await screen.findByRole('region', { name: 'Lịch sử chăm' })
-      expect(await within(section).findByText('Thay nước tuần')).toBeInTheDocument()
-      expect(within(section).getByText('Hoàn thành · 21/11/2026 19:05')).toBeInTheDocument()
+      await userEvent.click(await screen.findByRole('tab', { name: 'Lịch sử' }))
+      const panel = await screen.findByRole('tabpanel')
+      expect(await within(panel).findByText('Thay nước tuần')).toBeInTheDocument()
+      expect(within(panel).getByText('Hoàn thành · 21/11/2026 19:05')).toBeInTheDocument()
     })
 
     it('says so when there is no history yet', async () => {
       mockApi({ 'GET /tanks/7': { status: 200, data: TANK }, 'GET /tanks/7/logs': { status: 200, data: [] } })
       renderDetail()
 
+      await userEvent.click(await screen.findByRole('tab', { name: 'Lịch sử' }))
       expect(await screen.findByText('Chưa có lịch sử chăm')).toBeInTheDocument()
     })
 
@@ -250,9 +254,10 @@ describe('TankDetailPage', () => {
       })
       renderDetail()
 
-      const section = await screen.findByRole('region', { name: 'Lịch sử chăm' })
-      expect(await within(section).findByRole('alert')).toHaveTextContent('Máy chủ đang gặp sự cố')
-      expect(within(section).getByRole('button', { name: 'Thử lại' })).toBeInTheDocument()
+      await userEvent.click(await screen.findByRole('tab', { name: 'Lịch sử' }))
+      const panel = await screen.findByRole('tabpanel')
+      expect(await within(panel).findByRole('alert')).toHaveTextContent('Máy chủ đang gặp sự cố')
+      expect(within(panel).getByRole('button', { name: 'Thử lại' })).toBeInTheDocument()
     })
   })
 

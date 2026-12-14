@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatDateTime } from '@/lib/format'
 import { CARE_RESULT_LABELS } from '@/lib/labels'
+import { cn } from '@/lib/utils'
 import type { RequestStatus } from '@/store/failure'
 import type { CareLog } from '@/types/api'
 
@@ -47,8 +48,8 @@ export function CareLogList({ logs, status, error, onRetry }: CareLogListProps) 
       {logs.map((log) => {
         const Icon = log.result === 'DONE' ? CircleCheck : Clock
         return (
-          <li key={log.id} className="flex items-start gap-3 rounded-lg border bg-card px-4 py-3">
-            <Icon className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <li key={log.id} className="flex items-start gap-3 rounded-xl border bg-card px-4 py-3 shadow-sm">
+            <Icon className={cn("mt-0.5 size-5 shrink-0", log.result === "DONE" ? "text-success" : "text-muted-foreground")} aria-hidden="true" />
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium">{log.taskTitle}</p>
               <p className="text-sm text-muted-foreground">

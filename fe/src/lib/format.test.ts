@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDate, formatDateTime, formatDimensions, formatLiters } from './format'
+import { formatDate, formatDateTime, formatDayLabel, formatDimensions, formatLiters } from './format'
 
 describe('format', () => {
   it('formats a date as dd/MM/yyyy without shifting it', () => {
@@ -31,5 +31,18 @@ describe('format', () => {
   it('formats dimensions as length x width x height', () => {
     expect(formatDimensions(60, 30, 36)).toBe('60 × 30 × 36 cm')
     expect(formatDimensions(45.5, 30, 40.1)).toBe('45,5 × 30 × 40,1 cm')
+  })
+})
+
+describe('formatDayLabel', () => {
+  it('adds the Vietnamese weekday to the date', () => {
+    expect(formatDayLabel('2026-11-21T10:00:00')).toBe('Thứ bảy, 21/11/2026')
+    expect(formatDayLabel('2026-11-22')).toBe('Chủ nhật, 22/11/2026')
+    expect(formatDayLabel('2026-11-23')).toBe('Thứ hai, 23/11/2026')
+  })
+
+  it('is empty without a date', () => {
+    expect(formatDayLabel(null)).toBe('')
+    expect(formatDayLabel('nope')).toBe('')
   })
 })

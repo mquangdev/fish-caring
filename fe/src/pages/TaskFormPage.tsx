@@ -7,7 +7,9 @@ import { EmptyState } from '@/components/EmptyState'
 import { FormField } from '@/components/FormField'
 import { TimeField } from '@/components/TimeField'
 import { TaskDetailField, type TaskDetailErrors, type TaskDetailValues } from '@/components/TaskDetailField'
+import { StickyActions } from '@/components/StickyActions'
 import { Button } from '@/components/ui/button'
+import { ChoiceTiles, type ChoiceTileOption } from '@/components/ui/choice-tiles'
 import { Label } from '@/components/ui/label'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Select } from '@/components/ui/select'
@@ -17,6 +19,7 @@ import { formatDateTime } from '@/lib/format'
 import { parseId } from '@/lib/ids'
 import { DEFAULT_TASK_TITLES, REPEAT_TYPE_LABELS, TASK_TYPE_LABELS } from '@/lib/labels'
 import { firstDue, vietnamNow } from '@/lib/schedule'
+import { TASK_STYLES } from '@/lib/taskStyle'
 import { isValidTime } from '@/lib/timeInput'
 import {
   validateFertilizerMl,
@@ -34,10 +37,18 @@ import { fetchTanks } from '@/store/tanksSlice'
 import { clearCurrentTask, createTask, fetchTask, updateTask } from '@/store/tasksSlice'
 import type { RepeatType, TaskPayload, TaskType } from '@/types/api'
 
-const TYPE_OPTIONS = (Object.keys(TASK_TYPE_LABELS) as TaskType[]).map((value) => ({
+const TYPE_OPTIONS: ChoiceTileOption<TaskType>[] = (Object.keys(TASK_TYPE_LABELS) as TaskType[]).map((value) => ({
   value,
   label: TASK_TYPE_LABELS[value],
+  icon: TASK_STYLES[value].icon,
+  tone: TASK_STYLES[value].tile,
 }))
+
+const TIME_PRESETS = [
+  { label: 'Sáng', time: '08:00' },
+  { label: 'Trưa', time: '12:00' },
+  { label: 'Tối', time: '19:00' },
+] as const
 const REPEAT_OPTIONS = (Object.keys(REPEAT_TYPE_LABELS) as RepeatType[]).map((value) => ({
   value,
   label: REPEAT_TYPE_LABELS[value],
@@ -245,6 +256,7 @@ export default function TaskFormPage() {
           </p>
         ) : null}
 
+        <section aria-label="Việc cần làm" className="flex flex-col gap-5 rounded-2xl border bg-card p-4 shadow-sm">
         <div className="flex flex-col gap-2">
           <Label htmlFor="tankId">Gắn với</Label>
           <Select
@@ -269,7 +281,7 @@ export default function TaskFormPage() {
 
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-2 text-sm leading-none font-medium">Loại việc</legend>
-          <SegmentedControl label="Loại việc" value={type} options={TYPE_OPTIONS} onChange={chooseType} />
+          <ChoiceTiles label="Loại việc" value={type} options={TYPE_OPTIONS} onChange={chooseType} />
         </fieldset>
 
         <FormField
@@ -301,8 +313,13 @@ export default function TaskFormPage() {
           ) : null}
         </div>
 
-        <fieldset className="flex flex-col gap-3">
-          <legend className="mb-2 text-sm leading-none font-medium">Lặp lại</legend>
+        </section>
+
+        <fieldset className="flex flex-col gap-4 rounded-2xl border bg-card p-4 shadow-sm">
+          <legend className="sr-only">Lặp lại</legend>
+          <p className="text-sm leading-none font-medium" aria-hidden="true">
+            Lặp lại
+          </p>
           <SegmentedControl label="Kiểu lặp" value={repeatType} options={REPEAT_OPTIONS} onChange={setRepeatType} />
 
           <TimeField
@@ -313,6 +330,21 @@ export default function TaskFormPage() {
             onChange={setTimeOfDay}
             error={errors.time ?? saveFieldErrors.timeOfDay ?? null}
           />
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Chọn nhanh giờ nhắc">
+            {TIME_PRESETS.map((preset) => (
+              <Button
+                key={preset.time}
+                type="button"
+                size="sm"
+                variant={timeOfDay === preset.time ? 'secondary' : 'outline'}
+                className="rounded-full"
+                aria-pressed={timeOfDay === preset.time}
+                onClick={() => setTimeOfDay(preset.time)}
+              >
+                {preset.label} {preset.time}
+              </Button>
+            ))}
+          </div>
 
           {repeatType === 'EVERY_N_DAYS' ? (
             <FormField
@@ -341,14 +373,14 @@ export default function TaskFormPage() {
           </p>
         </fieldset>
 
-        <div className="flex flex-col gap-3 pt-2">
-          <Button type="submit" size="lg" disabled={saving}>
-            {saving ? 'Đang lưu...' : 'Lưu'}
-          </Button>
-          <Button asChild variant="outline">
+        <StickyActions>
+          <Button asChild variant="outline" size="lg">
             <Link to={backTo}>Huỷ</Link>
           </Button>
-        </div>
+          <Button type="submit" size="lg" className="flex-1" disabled={saving}>
+            {saving ? 'Đang lưu...' : 'Lưu'}
+          </Button>
+        </StickyActions>
       </form>
     </div>
   )

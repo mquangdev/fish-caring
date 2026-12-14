@@ -96,15 +96,20 @@ export default function NotificationsPage() {
                   type="button"
                   onClick={() => void open(notification)}
                   className={cn(
-                    'flex min-h-16 w-full items-start gap-3 rounded-xl border px-4 py-3 text-left transition-colors outline-none',
+                    'flex min-h-16 w-full items-start gap-3 rounded-2xl border px-4 py-3 text-left shadow-sm transition-colors outline-none',
                     'focus-visible:ring-[3px] focus-visible:ring-ring/50',
                     unread ? 'bg-accent/50 hover:bg-accent' : 'bg-card hover:bg-accent/30',
                   )}
                 >
-                  <Icon
-                    className={cn('mt-0.5 size-5 shrink-0', unread ? 'text-primary' : 'text-muted-foreground')}
+                  <span
+                    className={cn(
+                      'flex size-10 shrink-0 items-center justify-center rounded-xl',
+                      unread ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
+                    )}
                     aria-hidden="true"
-                  />
+                  >
+                    <Icon className="size-5" />
+                  </span>
                   <span className="min-w-0 flex-1">
                     <span className={cn('block', unread ? 'font-semibold' : 'font-medium')}>{notification.message}</span>
                     <span className="block text-sm text-muted-foreground">

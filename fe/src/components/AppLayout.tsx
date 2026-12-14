@@ -25,12 +25,12 @@ export function AppLayout() {
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-md flex-col md:max-w-2xl">
-      <main className="flex-1 px-4 pt-6 pb-28">
+      <main className="flex-1 px-4 pt-4 pb-28">
         <Outlet />
       </main>
       <nav
         aria-label="Điều hướng chính"
-        className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80"
+        className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_-8px_rgb(0_0_0/0.15)] backdrop-blur supports-[backdrop-filter]:bg-card/85"
       >
         <ul className="mx-auto flex max-w-md md:max-w-2xl">
           {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
@@ -40,7 +40,7 @@ export function AppLayout() {
                 end={end}
                 className={({ isActive }) =>
                   cn(
-                    'flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-xs font-medium transition-colors',
+                    'flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-xs font-semibold transition-colors',
                     'focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset',
                     isActive ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
                   )
@@ -50,12 +50,12 @@ export function AppLayout() {
                   <>
                     <span
                       className={cn(
-                        'flex h-7 w-14 items-center justify-center rounded-full transition-colors',
-                        isActive && 'bg-accent',
+                        'flex h-8 w-14 items-center justify-center rounded-full transition-colors',
+                        isActive && 'bg-primary text-primary-foreground shadow-sm',
                       )}
                     >
                       <span className="relative">
-                        <Icon className="size-5" aria-hidden="true" />
+                        <Icon className="size-[22px]" aria-hidden="true" />
                         {to === '/notifications' && unreadCount > 0 ? (
                           <span
                             aria-hidden="true"

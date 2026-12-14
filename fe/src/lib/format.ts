@@ -35,3 +35,14 @@ export function formatLiters(liters: number): string {
 export function formatDimensions(lengthCm: number, widthCm: number, heightCm: number): string {
   return `${NUMBER_FORMAT.format(lengthCm)} × ${NUMBER_FORMAT.format(widthCm)} × ${NUMBER_FORMAT.format(heightCm)} cm`
 }
+
+const WEEKDAYS = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy']
+
+/** "2026-11-21..." -> "Thứ bảy, 21/11/2026". Returns an empty string when the text has no date. */
+export function formatDayLabel(value: string | null | undefined): string {
+  const date = formatDate(value)
+  const match = value ? DATE_PATTERN.exec(value) : null
+  if (!date || !match) return ''
+  const weekday = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))).getUTCDay()
+  return `${WEEKDAYS[weekday]}, ${date}`
+}
