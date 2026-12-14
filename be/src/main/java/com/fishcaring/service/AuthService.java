@@ -67,6 +67,12 @@ public class AuthService {
         return new AuthResponse(jwtService.issueToken(user.getId()), userMapper.toResponse(user));
     }
 
+    /** Issues a new token for a user whose current token was already accepted by the security filter. */
+    public AuthResponse refresh(long userId) {
+        UserEntity user = users.findById(userId).orElseThrow(UnauthorizedException::unauthorized);
+        return new AuthResponse(jwtService.issueToken(user.getId()), userMapper.toResponse(user));
+    }
+
     static String normalizeEmail(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
     }

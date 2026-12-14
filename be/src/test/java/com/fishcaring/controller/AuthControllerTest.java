@@ -209,6 +209,49 @@ class AuthControllerTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    // ---- refresh ----
+
+    @Test
+    void refreshSwapsAValidTokenForANewOneOfTheSameUser() throws Exception {
+        String token = tokenOf(register("alice@example.com", "secret-pass", "Alice"));
+
+        ResultActions result = mvc.perform(post("/api/auth/refresh").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").isNotEmpty())
+                .andExpect(jsonPath("$.user.email").value("alice@example.com"))
+                .andExpect(content().string(not(containsString("password"))));
+
+        mvc.perform(get("/api/me").header("Authorization", "Bearer " + tokenOf(result)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("alice@example.com"));
+    }
+
+    @Test
+    void refreshReturnsTheCallersOwnUserNotAnotherOne() throws Exception {
+        tokenOf(register("alice@example.com", "secret-pass", "Alice"));
+        String bob = tokenOf(register("bob@example.com", "secret-pass", "Bob"));
+
+        mvc.perform(post("/api/auth/refresh").header("Authorization", "Bearer " + bob))
+                .andExpect(jsonPath("$.user.email").value("bob@example.com"));
+    }
+
+    @Test
+    void refreshRejectsAMissingInvalidOrExpiredToken() throws Exception {
+        long userId = JsonPath.<Integer>read(register("alice@example.com", "secret-pass", "Alice")
+                .andReturn().getResponse().getContentAsString(), "$.user.id");
+        Instant past = Instant.now().minus(Duration.ofDays(10));
+        JwtClaimsSet claims = JwtClaimsSet.builder().subject(String.valueOf(userId))
+                .issuedAt(past).expiresAt(past.plus(Duration.ofDays(1))).build();
+        String expired = jwtEncoder.encode(JwtEncoderParameters.from(
+                JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
+
+        mvc.perform(post("/api/auth/refresh")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/auth/refresh").header("Authorization", "Bearer old.expired.token"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/auth/refresh").header("Authorization", "Bearer " + expired))
+                .andExpect(status().isUnauthorized());
+    }
+
     @Test
     void validTokenReturnsOwnProfile() throws Exception {
         String token = tokenOf(register("alice@example.com", "secret-pass", "Alice"));

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useTokenRefresh } from '@/hooks/useTokenRefresh'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { Skeleton } from '@/components/ui/skeleton'
 import { restoreSession } from '@/store/authSlice'
@@ -15,6 +16,8 @@ export function RequireAuth() {
       void dispatch(restoreSession())
     }
   }, [dispatch, token, initialized])
+
+  useTokenRefresh(Boolean(token && user))
 
   if (!initialized) {
     return (
