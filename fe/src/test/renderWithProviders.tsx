@@ -5,6 +5,7 @@ import { Provider } from 'react-redux'
 import { MemoryRouter, type InitialEntry } from 'react-router-dom'
 import authReducer, { type AuthState } from '@/store/authSlice'
 import tanksReducer, { type TanksState } from '@/store/tanksSlice'
+import feedbackReducer from '@/store/feedbackSlice'
 import logsReducer from '@/store/logsSlice'
 import notificationsReducer from '@/store/notificationsSlice'
 import pushReducer from '@/store/pushSlice'
@@ -49,7 +50,7 @@ export const EMPTY_TANKS: TanksState = {
 
 export function makeStore(auth: AuthState = LOGGED_OUT, tanks: TanksState = EMPTY_TANKS) {
   return configureStore({
-    reducer: { auth: authReducer, tanks: tanksReducer, tasks: tasksReducer, today: todayReducer, logs: logsReducer, notifications: notificationsReducer, push: pushReducer },
+    reducer: { auth: authReducer, tanks: tanksReducer, tasks: tasksReducer, today: todayReducer, logs: logsReducer, notifications: notificationsReducer, push: pushReducer, feedback: feedbackReducer },
     preloadedState: { auth, tanks },
   })
 }

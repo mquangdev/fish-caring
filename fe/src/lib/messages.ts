@@ -28,6 +28,7 @@ const BY_FIELD: Record<string, string> = {
   email: 'Email không hợp lệ.',
   password: 'Mật khẩu cần từ 8 đến 72 ký tự.',
   displayName: 'Tên hiển thị cần từ 1 đến 100 ký tự.',
+  message: 'Nội dung góp ý cần từ 1 đến 2.000 ký tự.',
   name: 'Tên bể cần từ 1 đến 100 ký tự.',
   volumeLiters: 'Thể tích từ 0,1 đến 10.000 lít.',
   lengthCm: 'Chiều dài từ 0,1 đến 1.000 cm.',

@@ -1,5 +1,6 @@
 import { AlarmClock, BellPlus, Fish, Plus, Sparkles } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
+import { useVietnamNow } from '@/hooks/useVietnamNow'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { FishIllustration } from '@/components/FishIllustration'
@@ -22,9 +23,21 @@ export default function HomePage() {
   const user = useAppSelector((state) => state.auth.user)
   const { due, upcoming, status, error, actingId } = useAppSelector((state) => state.today)
 
+  const now = useVietnamNow()
+
   useEffect(() => {
     void dispatch(fetchToday())
   }, [dispatch])
+
+  // A task that was "coming up" has reached its time: ask again (at most once per clock tick) so it
+  // moves to the due group.
+  const reachedDue = upcoming.some((item) => item.nextDueAt <= now)
+  const lastRefetchTick = useRef('')
+  useEffect(() => {
+    if (!reachedDue || status === 'loading' || lastRefetchTick.current === now) return
+    lastRefetchTick.current = now
+    void dispatch(fetchToday())
+  }, [reachedDue, now, status, dispatch])
 
   async function handleComplete(item: TodayItem) {
     const result = await dispatch(completeTask(item.id))
@@ -136,6 +149,7 @@ export default function HomePage() {
                     item={item}
                     withActions
                     acting={actingId === item.id}
+                    now={now}
                     onComplete={(task) => void handleComplete(task)}
                     onSnooze={(task) => void handleSnooze(task)}
                   />
@@ -157,6 +171,7 @@ export default function HomePage() {
                     withActions
                     primary={false}
                     acting={actingId === item.id}
+                    now={now}
                     onComplete={(task) => void handleComplete(task)}
                     onSnooze={(task) => void handleSnooze(task)}
                   />

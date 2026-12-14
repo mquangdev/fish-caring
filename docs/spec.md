@@ -97,8 +97,9 @@ Toàn hệ thống dùng một múi giờ duy nhất là giờ Việt Nam (`Asia
 - Đăng xuất ở trang Cài đặt
 
 ### 5.2 Hôm nay `/`
-- Nhóm "Đến giờ / Quá hạn": lịch bật có `nextDueAt <= now` (cũ nhất trước); mỗi việc một thẻ gồm tên bể (hoặc **"Việc chung"** nếu không gắn bể), loại việc, tiêu đề, chi tiết theo loại, ghi chú, giờ hẹn, nhãn "Quá hạn" khi thuộc ngày trước hôm nay; hai nút lớn "Hoàn thành" và "Hoãn đến mai" (khoá trong lúc gửi, xong thì tải lại danh sách và báo bằng toast)
+- Nhóm "Đến giờ / Quá hạn": lịch bật có `nextDueAt <= now` (cũ nhất trước); mỗi việc một thẻ gồm tên bể (hoặc **"Việc chung"** nếu không gắn bể), loại việc, tiêu đề, chi tiết theo loại, ghi chú, giờ hẹn, viền đỏ khi thuộc ngày trước hôm nay; hai nút lớn "Hoàn thành" và "Hoãn đến mai" (khoá trong lúc gửi, xong thì tải lại danh sách và báo bằng toast)
 - Nhóm "Sắp tới hôm nay": lịch bật có `now < nextDueAt < 00:00 ngày mai` (giờ Việt Nam, sớm nhất trước); cũng có hai nút "Hoàn thành" và "Hoãn đến mai" (kiểu nút nhẹ, vì nút chính của màn hình là "Hoàn thành" của việc đã đến giờ)
+- **Đếm lùi trên mỗi thẻ** (nhãn nổi ở góc phải, tính theo giờ Việt Nam, tự cập nhật mỗi 15 giây và khi mở lại app): chưa đến giờ thì "Còn 25 phút" / "Còn 2 giờ 15 phút" (làm tròn lên, nên không bao giờ hiện "Còn 0 phút"; còn từ 15 phút trở xuống thì nhãn đổi sang màu nhấn); trong phút đầu tiên sau giờ hẹn là "Đến giờ rồi"; quá giờ thì "Quá hạn 15 phút" / "Quá hạn 2 giờ 30 phút" / "Quá hạn 2 ngày". Màu đi kèm biểu tượng và chữ. Khi một việc ở "Sắp tới hôm nay" đến giờ, trang tự tải lại danh sách (tối đa một lần mỗi nhịp 15 giây) để việc đó chuyển sang nhóm "Đến giờ / Quá hạn"
 - Trạng thái rỗng thân thiện ("Hôm nay không có việc gì, nghỉ ngơi thôi")
 - Banner mời bật thông báo nếu chưa bật (xem mục 7; làm ở M8)
 
@@ -122,6 +123,7 @@ Toàn hệ thống dùng một múi giờ duy nhất là giờ Việt Nam (`Asia
 
 ### 5.6 Cài đặt `/settings`
 - Tên hiển thị, bật/tắt thông báo đẩy trên thiết bị này, đăng xuất
+- **Góp ý cho nhà phát triển**: một ô nhập (tối đa 2.000 ký tự, có bộ đếm) và nút "Gửi góp ý"; gửi xong báo bằng toast, ô nhập được xoá, gửi lỗi thì giữ nguyên chữ đã gõ. Người dùng chỉ gửi: app không có danh sách, lịch sử hay số lượng góp ý đã gửi. Nhà phát triển đọc góp ý trực tiếp trong bảng `feedbacks` của database (ví dụ `SELECT created_at, user_id, message FROM feedbacks ORDER BY id DESC`). Tính năng này nằm ngoài danh sách MVP ban đầu, thêm theo yêu cầu riêng
 
 ### 5.8 Giữ đăng nhập
 - FE kiểm tra thời hạn token (đọc `exp` trong JWT, không cần gọi server) khi mở app, khi app trở lại màn hình trước (app cài ra màn hình chính được mở lại chứ không tải lại trang) và mỗi giờ khi app đang mở. Còn dưới 1 ngày thì gọi `POST /api/auth/refresh`, lưu token mới
@@ -176,6 +178,10 @@ notifications
 
 push_subscriptions
   id, user_id (FK), endpoint (unique), p256dh, auth, user_agent
+
+feedbacks
+  id, user_id (FK, nullable, SET NULL khi xoá tài khoản), message (tối đa 2000 ký tự), created_at, updated_at
+  index (created_at)
 ```
 
 Enum và hàm thuần ở BE: `RepeatType`, `TaskType`; lớp `ScheduleCalculator` với `firstDue(...)`, `nextAfterComplete(...)`, `snooze(...)` (có unit test, xem mục 10).
@@ -263,6 +269,8 @@ POST   /api/notifications/{id}/read  -> 204 (thông báo của người khác: 4
 GET    /api/push/public-key        -> { publicKey }
 POST   /api/push/subscribe         { endpoint, keys: { p256dh, auth } }
 DELETE /api/push/subscribe         { endpoint }
+
+POST   /api/feedback               { message } -> 201 không có nội dung (message không rỗng sau khi bỏ khoảng trắng đầu cuối, tối đa 2000 ký tự; lỗi theo khoá `message`); chỉ ghi, không có API đọc lại
 ```
 
 Mã trạng thái: 400 (validation), 401 (chưa đăng nhập/token sai), 404 (không thấy hoặc không thuộc user), 409 (email đã tồn tại), 429 (thử đăng nhập/đăng ký quá nhiều lần).

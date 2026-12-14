@@ -106,6 +106,13 @@ export function validateTaskTitle(value: string): string | null {
   return null
 }
 
+export const FEEDBACK_MAX_LENGTH = 2000
+
+export function validateFeedback(value: string): string | null {
+  if (!value.trim()) return 'Vui lòng nhập nội dung góp ý.'
+  return value.length > FEEDBACK_MAX_LENGTH ? 'Góp ý tối đa 2.000 ký tự.' : null
+}
+
 export function validateTaskNote(value: string): string | null {
   return value.length > 500 ? 'Ghi chú tối đa 500 ký tự.' : null
 }
