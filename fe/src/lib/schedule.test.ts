@@ -98,3 +98,27 @@ describe('vietnamNow', () => {
     expect(vietnamNow(new Date('2026-12-31T17:00:00Z'))).toBe('2027-01-01T00:00:00')
   })
 })
+
+describe('firstDue: input that is still being typed', () => {
+  const NOW = '2026-11-21T08:00:00'
+
+  it('gives null for a half-typed or impossible start date instead of throwing', () => {
+    for (const startDate of ['14/12/202', '14/12/2026', '2', '2026-11', '2026-02-31', 'abc']) {
+      expect(everyN(7, startDate, '08:00', NOW)).toBeNull()
+      expect(
+        firstDue({ repeatType: 'ONCE', timeOfDay: '08:00', intervalDays: null, startDate }, NOW),
+      ).toBeNull()
+    }
+  })
+
+  it('gives null for a time that is not HH:mm yet', () => {
+    expect(daily(NOW, '8:')).toBeNull()
+    expect(everyN(7, '2026-11-01', '', NOW)).toBeNull()
+  })
+
+  it('gives null for an interval that is not a sane whole number', () => {
+    for (const n of [0, -3, 1.5, Number.NaN, 999_999_999, 1e15]) {
+      expect(everyN(n, '2020-01-01', '08:00', NOW)).toBeNull()
+    }
+  })
+})
