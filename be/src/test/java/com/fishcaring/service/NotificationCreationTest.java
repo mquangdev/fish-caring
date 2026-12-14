@@ -160,6 +160,10 @@ class NotificationCreationTest extends RepositoryTestSupport {
 
     // ---- Web Push ----
 
+    private static String lowerFirst(String text) {
+        return Character.toLowerCase(text.charAt(0)) + text.substring(1);
+    }
+
     @Test
     void aNewNotificationIsPushedOnceToItsUserWithTheSameText() {
         long userId = newUser("a@example.com");
@@ -171,8 +175,11 @@ class NotificationCreationTest extends RepositoryTestSupport {
 
         var captor = org.mockito.ArgumentCaptor.forClass(com.fishcaring.object.PushMessage.class);
         Mockito.verify(pushNotifier, Mockito.times(1)).notify(org.mockito.ArgumentMatchers.eq(userId), captor.capture());
-        assertThat(captor.getValue().getBody()).isEqualTo(all(userId).get(0).getMessage());
-        assertThat(captor.getValue().getTitle()).isEqualTo("Fish Caring");
+        // the title is the place and the body the action, so "Bể Mini 30L: sắp đến giờ cho ăn (08:15)" is split in two
+        assertThat(captor.getValue().getTitle()).isEqualTo("Bể Mini 30L");
+        assertThat(captor.getValue().getBody()).isEqualTo("Sắp đến giờ cho ăn (08:15)");
+        assertThat(captor.getValue().getTitle() + ": " + lowerFirst(captor.getValue().getBody()))
+                .isEqualTo(all(userId).get(0).getMessage());
         assertThat(captor.getValue().getUrl()).isEqualTo("/");
         assertThat(captor.getValue().getTag()).isEqualTo("task-" + task);
     }

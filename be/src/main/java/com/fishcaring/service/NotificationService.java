@@ -58,8 +58,10 @@ public class NotificationService {
                 String text = message(task, now);
                 notifications.insert(task.getUserId(), task.getTaskId(), task.getDueAt(), text, now);
                 created++;
+                // the phone already shows the app name, so the title says where and the body says what
                 pushNotifier.notify(task.getUserId(), PushMessage.builder()
-                        .title("Fish Caring").body(text).url("/").tag("task-" + task.getTaskId()).build());
+                        .title(where(task)).body(upperFirst(action(task, now))).url("/")
+                        .tag("task-" + task.getTaskId()).build());
             } catch (DuplicateKeyException e) {
                 // a notification for exactly this due time already exists (for example it was resolved)
                 log.debug("Notification for task {} due {} already exists", task.getTaskId(), task.getDueAt());
@@ -90,12 +92,25 @@ public class NotificationService {
 
     /** "Bể 1: sắp đến giờ cho ăn (08:00)" before the due time, "Bể 1: đến giờ cho ăn" from then on. */
     static String message(DueTaskEntity task, LocalDateTime now) {
-        String where = task.getTankName() == null ? GENERAL : task.getTankName();
+        return where(task) + ": " + action(task, now);
+    }
+
+    /** The tank name, or "Việc chung" for a task without a tank. */
+    static String where(DueTaskEntity task) {
+        return task.getTankName() == null ? GENERAL : task.getTankName();
+    }
+
+    /** "sắp đến giờ cho ăn (08:00)" before the due time, "đến giờ cho ăn" from then on. */
+    static String action(DueTaskEntity task, LocalDateTime now) {
         String title = lowerFirst(task.getTitle());
         if (task.getDueAt().isAfter(now)) {
-            return where + ": sắp đến giờ " + title + " (" + task.getDueAt().format(HOUR_MINUTE) + ")";
+            return "sắp đến giờ " + title + " (" + task.getDueAt().format(HOUR_MINUTE) + ")";
         }
-        return where + ": đến giờ " + title;
+        return "đến giờ " + title;
+    }
+
+    private static String upperFirst(String text) {
+        return text.isEmpty() ? text : Character.toUpperCase(text.charAt(0)) + text.substring(1);
     }
 
     private static String lowerFirst(String text) {
