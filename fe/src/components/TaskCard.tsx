@@ -1,4 +1,4 @@
-import { Pencil, Trash2 } from 'lucide-react'
+import { Copy, Pencil, Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { TaskTypeIcon } from '@/components/TaskTypeIcon'
 import { Button } from '@/components/ui/button'
@@ -40,6 +40,11 @@ export function TaskCard({ task, toggling, onToggle, onDelete }: TaskCardProps) 
         <Button asChild variant="ghost" size="icon" aria-label={`Sửa lịch “${task.title}”`}>
           <Link to={`/tasks/${task.id}/edit`}>
             <Pencil aria-hidden="true" />
+          </Link>
+        </Button>
+        <Button asChild variant="ghost" size="icon" aria-label={`Sao chép lịch “${task.title}”`}>
+          <Link to={`/tasks/${task.id}/copy`}>
+            <Copy aria-hidden="true" />
           </Link>
         </Button>
         <Button

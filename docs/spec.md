@@ -85,7 +85,7 @@ Toàn hệ thống dùng một múi giờ duy nhất là giờ Việt Nam (`Asia
 
 ### 5.0 Routes (FE)
 
-`/login`, `/register`, `/` (Hôm nay), `/tanks` (danh sách bể), `/tanks/new`, `/tanks/:id` (chi tiết bể), `/tanks/:id/edit`, `/tanks/:id/tasks/new` (thêm lịch vào bể), `/tasks/new` (thêm lịch không gắn bể), `/tasks/:taskId/edit` (sửa lịch, kể cả đổi bể), `/notifications`, `/settings`. Các route ngoài `/login` và `/register` cần đăng nhập. Có trang 404 tiếng Việt.
+`/login`, `/register`, `/` (Hôm nay), `/tanks` (danh sách bể), `/tanks/new`, `/tanks/:id` (chi tiết bể), `/tanks/:id/edit`, `/tanks/:id/tasks/new` (thêm lịch vào bể), `/tasks/new` (thêm lịch không gắn bể), `/tasks/:taskId/edit` (sửa lịch, kể cả đổi bể), `/tasks/:taskId/copy` (sao chép lịch sang bể khác: mở form điền sẵn, chỉ tạo lịch mới khi bấm "Lưu bản sao"), `/notifications`, `/settings`. Các route ngoài `/login` và `/register` cần đăng nhập. Có trang 404 tiếng Việt.
 
 Điều hướng dưới đáy màn hình (mobile): Hôm nay, Bể của tôi, Thông báo (có chấm số chưa đọc), Cài đặt.
 
@@ -111,6 +111,7 @@ Toàn hệ thống dùng một múi giờ duy nhất là giờ Việt Nam (`Asia
 - **Gắn với** (ô chọn): "Không gắn bể" hoặc một trong các bể của người dùng; mở form từ chi tiết bể thì chọn sẵn bể đó, mở từ "Việc chung" thì chọn sẵn "Không gắn bể"
 - Loại việc (nút phân đoạn: Cho ăn / Thay nước / Bón phân / Khác), tiêu đề (tự điền theo loại nếu người dùng chưa tự sửa; "Khác" để trống), **ô riêng theo loại** (không bắt buộc: "Loại thức ăn", "Thay bao nhiêu % nước", "Lượng phân nước (ml)"), ghi chú, kiểu lặp (nút phân đoạn), giờ nhắc (**bấm ô để mở khung chọn từ dưới lên với hai cột cuộn: giờ 00 đến 23 và phút bước 5**, luôn 24 giờ, nút "Xong" để áp dụng, "Huỷ" để giữ giờ cũ; không dùng ô giờ của trình duyệt nên không có AM/PM; lịch cũ có phút lẻ như 19:07 vẫn hiện đủ và được giữ khi mở khung), số ngày (khi `EVERY_N_DAYS`), ngày bắt đầu (khi `EVERY_N_DAYS`) hoặc ngày (khi `ONCE`). **Ô ngày gõ theo `dd/MM/yyyy`** (tự thêm dấu `/` khi gõ) kèm nút biểu tượng lịch mở bộ chọn ngày của trình duyệt, không phụ thuộc ngôn ngữ trình duyệt; ngày không có thật (30/02) bị báo lỗi
 - Xem trước dòng "Lần nhắc đầu tiên: ..." theo giờ Việt Nam (frontend dùng cùng công thức `firstDue`, lấy "bây giờ" theo giờ Việt Nam chứ không theo múi giờ điện thoại)
+- **Sao chép lịch**: mỗi thẻ lịch có nút "Sao chép" (cả ở chi tiết bể lẫn "Việc chung"). Bấm vào mở form `/tasks/:taskId/copy` điền sẵn toàn bộ nội dung của lịch gốc, ô "Gắn với" chọn sẵn bể đầu tiên khác bể gốc (có thể đổi, kể cả "Không gắn bể"); chưa tạo gì cho đến khi bấm "Lưu bản sao" (`POST /api/tasks`, lịch gốc giữ nguyên). Lịch "Một lần" gốc đã quá hạn thì ngày điền sẵn là hôm nay; ngày trong quá khứ vẫn bị báo lỗi như khi thêm mới
 - Thẻ lịch trong chi tiết bể hiện tiêu đề kèm chi tiết theo loại ("Thay 30% nước", "Bón 5,5 ml phân nước", "Thức ăn: Hạt 1mm")
 
 ### 5.5 Thông báo `/notifications`

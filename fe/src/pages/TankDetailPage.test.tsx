@@ -287,6 +287,10 @@ describe('TankDetailPage', () => {
         'href',
         '/tasks/3/edit',
       )
+      expect(screen.getByRole('link', { name: 'Sao chép lịch “Thay nước tuần”' })).toHaveAttribute(
+        'href',
+        '/tasks/3/copy',
+      )
     })
 
     it('turns a task off with the switch and reloads the tank', async () => {
