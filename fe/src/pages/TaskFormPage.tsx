@@ -1,6 +1,6 @@
 import { ArrowLeft, CalendarX } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useMatch, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { DateField } from '@/components/DateField'
 import { EmptyState } from '@/components/EmptyState'
@@ -65,12 +65,16 @@ interface FormErrors extends TaskDetailErrors {
 /**
  * Add a care task (/tanks/:id/tasks/new for a tank, /tasks/new for no tank) or edit one
  * (/tasks/:taskId/edit). The "Gắn với" field moves the task to a tank or to no tank.
+ * /tasks/:taskId/copy opens the same form prefilled from an existing task; nothing is created
+ * until the user saves, and saving creates a new task (the original stays untouched).
  */
 export default function TaskFormPage() {
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
   const { id, taskId: taskParam } = useParams()
-  const editing = taskParam !== undefined
+  const copying = useMatch('/tasks/:taskId/copy') !== null
+  const editing = taskParam !== undefined && !copying
+  const loadsTask = taskParam !== undefined
   const taskId = parseId(taskParam)
   const presetTankId = id === undefined ? null : parseId(id)
 
@@ -98,9 +102,9 @@ export default function TaskFormPage() {
     setReady(false)
     dispatch(clearCurrentTask())
     const requests: Promise<unknown>[] = [dispatch(fetchTanks())]
-    if (editing && taskId !== null) requests.push(dispatch(fetchTask(taskId)))
+    if (loadsTask && taskId !== null) requests.push(dispatch(fetchTask(taskId)))
     void Promise.all(requests).then(() => setLoaded(true))
-  }, [dispatch, editing, taskId])
+  }, [dispatch, loadsTask, taskId])
 
   useEffect(() => {
     load()
@@ -109,9 +113,12 @@ export default function TaskFormPage() {
   // Fill the form once the tanks (and the task, when editing) have been loaded.
   useEffect(() => {
     if (ready || !loaded || tanks.listStatus !== 'succeeded') return
-    if (editing) {
+    if (loadsTask) {
       if (currentStatus !== 'succeeded' || !task) return
-      setTankChoice(task.tankId === null ? '' : String(task.tankId))
+      // A copy starts on another tank, since the point is to bring the task over to it.
+      const otherTank = copying ? tanks.items.find((tank) => tank.id !== task.tankId) : undefined
+      const target = copying ? (otherTank?.id ?? task.tankId) : task.tankId
+      setTankChoice(target === null ? '' : String(target))
       setType(task.type)
       setTitle(task.title)
       setTitleEdited(true)
@@ -124,10 +131,13 @@ export default function TaskFormPage() {
       setRepeatType(task.repeatType)
       setTimeOfDay(task.timeOfDay)
       setIntervalText(task.intervalDays === null ? '7' : String(task.intervalDays))
-      setStartDate(task.startDate ?? vietnamNow().slice(0, 10))
+      // a one-off copy of a task whose date has passed would be rejected, so start from today
+      const today = vietnamNow().slice(0, 10)
+      const pastOnce = copying && task.repeatType === 'ONCE' && (task.startDate ?? today) < today
+      setStartDate(pastOnce ? today : (task.startDate ?? today))
     }
     setReady(true)
-  }, [ready, loaded, tanks.listStatus, editing, currentStatus, task])
+  }, [ready, loaded, tanks.listStatus, tanks.items, loadsTask, copying, currentStatus, task])
 
   function chooseType(next: TaskType) {
     setType(next)
@@ -135,7 +145,7 @@ export default function TaskFormPage() {
   }
 
   // Cancel goes back to where the form was opened from.
-  const originTankId = editing ? (task?.tankId ?? null) : presetTankId
+  const originTankId = loadsTask ? (task?.tankId ?? null) : presetTankId
   const backTo = originTankId !== null ? `/tanks/${originTankId}` : '/tanks'
   const selectedTank = tanks.items.find((tank) => String(tank.id) === tankChoice)
   const intervalDays = repeatType === 'EVERY_N_DAYS' ? parseWholeNumber(interval) : null
@@ -152,6 +162,7 @@ export default function TaskFormPage() {
     const dateRule = repeatType === 'DAILY' ? null : repeatType
     // A one-off task that is already in the past may still have its text edited.
     const timingUnchanged =
+      editing &&
       task !== null && task.repeatType === 'ONCE' && task.startDate === startDate && task.timeOfDay === timeOfDay
     const next: FormErrors = {
       title: validateTaskTitle(title),
@@ -199,7 +210,7 @@ export default function TaskFormPage() {
         </Link>
       </Button>
       <div className="min-w-0 flex-1">
-        <h1 className="text-2xl font-bold">{editing ? 'Sửa lịch chăm' : 'Thêm lịch chăm'}</h1>
+        <h1 className="text-2xl font-bold">{editing ? 'Sửa lịch chăm' : copying ? 'Sao chép lịch chăm' : 'Thêm lịch chăm'}</h1>
         {ready ? <p className="truncate text-sm text-muted-foreground">{selectedTank?.name ?? 'Việc chung'}</p> : null}
       </div>
     </div>
@@ -207,12 +218,12 @@ export default function TaskFormPage() {
 
   const tankMissing =
     loaded && tanks.listStatus === 'succeeded' && presetTankId !== null && !tanks.items.some((tank) => tank.id === presetTankId)
-  const taskMissing = editing && (taskId === null || (loaded && currentNotFound))
+  const taskMissing = loadsTask && (taskId === null || (loaded && currentNotFound))
   if (id !== undefined && presetTankId === null) return notFoundView(heading, 'Không tìm thấy bể', 'Bể này không tồn tại hoặc đã bị xoá.')
   if (tankMissing) return notFoundView(heading, 'Không tìm thấy bể', 'Bể này không tồn tại hoặc đã bị xoá.')
   if (taskMissing) return notFoundView(heading, 'Không tìm thấy lịch', 'Lịch này không tồn tại hoặc đã bị xoá.')
 
-  const loadError = loaded && tanks.listStatus === 'failed' ? tanks.listError : loaded && editing && currentStatus === 'failed' ? currentError : null
+  const loadError = loaded && tanks.listStatus === 'failed' ? tanks.listError : loaded && loadsTask && currentStatus === 'failed' ? currentError : null
   if (loadError) {
     return (
       <div className="flex flex-col gap-6">
@@ -253,6 +264,12 @@ export default function TaskFormPage() {
         {saveError ? (
           <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {saveError}
+          </p>
+        ) : null}
+
+        {copying ? (
+          <p className="rounded-lg bg-accent px-3 py-2 text-sm text-accent-foreground">
+            Chọn bể muốn sao chép lịch tới và chỉnh lại nếu cần. Lịch mới chỉ được tạo khi bạn bấm “Lưu”.
           </p>
         ) : null}
 
@@ -378,7 +395,7 @@ export default function TaskFormPage() {
             <Link to={backTo}>Huỷ</Link>
           </Button>
           <Button type="submit" size="lg" className="flex-1" disabled={saving}>
-            {saving ? 'Đang lưu...' : 'Lưu'}
+            {saving ? 'Đang lưu...' : copying ? 'Lưu bản sao' : 'Lưu'}
           </Button>
         </StickyActions>
       </form>

@@ -15,6 +15,7 @@ function renderForm(route = '/tanks/7/tasks/new') {
       <Route path="/tanks/:id/tasks/new" element={<TaskFormPage />} />
       <Route path="/tasks/new" element={<TaskFormPage />} />
       <Route path="/tasks/:taskId/edit" element={<TaskFormPage />} />
+      <Route path="/tasks/:taskId/copy" element={<TaskFormPage />} />
     </Routes>,
     { route, auth: LOGGED_IN },
   )
@@ -507,5 +508,59 @@ describe('TaskFormPage', () => {
     renderForm('/tasks/99/edit')
 
     expect(await screen.findByText('Không tìm thấy lịch')).toBeInTheDocument()
+  })
+  describe('copy mode', () => {
+    it('opens a prefilled form on another tank without creating anything yet', async () => {
+      const api = withTanks({ 'GET /tasks/3': { status: 200, data: TASK } })
+      renderForm('/tasks/3/copy')
+
+      expect(await screen.findByLabelText('Tiêu đề')).toHaveValue('Thay nước tuần')
+      expect(screen.getByRole('heading', { name: 'Sao chép lịch chăm' })).toBeInTheDocument()
+      expect(screen.getByLabelText('Tiêu đề')).toHaveValue('Thay nước tuần')
+      expect(screen.getByLabelText('Ghi chú')).toHaveValue('Dùng nước khử clo')
+      expect(screen.getByLabelText('Số ngày')).toHaveValue('7')
+      // the source task is on tank 7, so the first other tank is preselected
+      expect(screen.getByLabelText('Gắn với')).toHaveValue('8')
+      expect(api.calls.some((c) => c.method === 'post' || c.method === 'put')).toBe(false)
+    })
+
+    it('saves a new task with POST on the chosen tank and leaves the original alone', async () => {
+      const api = withTanks({
+        'GET /tasks/3': { status: 200, data: TASK },
+        'POST /tasks': { status: 201, data: { ...SAVED, tankId: 8 } },
+      })
+      renderForm('/tasks/3/copy')
+      await screen.findByLabelText('Gắn với')
+      await userEvent.clear(screen.getByLabelText('Tiêu đề'))
+      await userEvent.type(screen.getByLabelText('Tiêu đề'), 'Thay nước bể mới')
+
+      await userEvent.click(screen.getByRole('button', { name: 'Lưu bản sao' }))
+
+      expect(await screen.findByText('Chi tiết bể')).toBeInTheDocument()
+      expect(api.calls.some((c) => c.method === 'put')).toBe(false)
+      const post = body(api.calls.find((c) => c.method === 'post')!)
+      expect(post).toMatchObject({ tankId: 8, title: 'Thay nước bể mới', waterChangePercent: 30, intervalDays: 7 })
+    })
+
+    it('starts a past one-off copy from today and still rejects a past date', async () => {
+      const past = { ...TASK, repeatType: 'ONCE' as const, intervalDays: null, startDate: '2026-11-01' }
+      withTanks({ 'GET /tasks/3': { status: 200, data: past } })
+      renderForm('/tasks/3/copy')
+
+      const date = await screen.findByLabelText('Ngày')
+      expect(date).toHaveValue('21/11/2026')
+      await userEvent.clear(date)
+      await userEvent.type(date, '01/11/2026')
+      await userEvent.click(screen.getByRole('button', { name: 'Lưu bản sao' }))
+
+      expect(await screen.findByRole('alert')).toBeInTheDocument()
+    })
+
+    it('says when the task to copy does not exist', async () => {
+      withTanks({ 'GET /tasks/99': { status: 404, data: { code: 'NOT_FOUND' } } })
+      renderForm('/tasks/99/copy')
+
+      expect(await screen.findByText('Không tìm thấy lịch')).toBeInTheDocument()
+    })
   })
 })

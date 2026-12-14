@@ -47,6 +47,7 @@ export default function App() {
                 <Route path="/tanks/:id/tasks/new" element={<TaskFormPage />} />
                 <Route path="/tasks/new" element={<TaskFormPage />} />
                 <Route path="/tasks/:taskId/edit" element={<TaskFormPage />} />
+                <Route path="/tasks/:taskId/copy" element={<TaskFormPage />} />
                 <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
               </Route>
