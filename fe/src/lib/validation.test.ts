@@ -3,6 +3,7 @@ import {
   validateDimensions,
   validateDisplayName,
   validateEmail,
+  validateFeedback,
   validateFishRow,
   validateNote,
   validatePassword,
@@ -31,6 +32,13 @@ describe('validation', () => {
     expect(validateDisplayName('  ')).toBe('Vui lòng nhập tên hiển thị.')
     expect(validateDisplayName('Alice')).toBeNull()
     expect(validateDisplayName('x'.repeat(101))).toBe('Tên hiển thị tối đa 100 ký tự.')
+  })
+
+  it('feedback: required, at most 2000 characters', () => {
+    expect(validateFeedback('  \n ')).toBe('Vui lòng nhập nội dung góp ý.')
+    expect(validateFeedback('Thêm biểu đồ nhiệt độ')).toBeNull()
+    expect(validateFeedback('x'.repeat(2000))).toBeNull()
+    expect(validateFeedback('x'.repeat(2001))).toBe('Góp ý tối đa 2.000 ký tự.')
   })
 
   it('tank name: required, at most 100 characters', () => {

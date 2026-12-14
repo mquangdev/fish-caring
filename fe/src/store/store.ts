@@ -2,6 +2,7 @@ import { configureStore } from '@reduxjs/toolkit'
 import { setTokenProvider, setUnauthorizedHandler } from '@/api/axiosClient'
 import authReducer, { signOut } from './authSlice'
 import tanksReducer from './tanksSlice'
+import feedbackReducer from './feedbackSlice'
 import logsReducer from './logsSlice'
 import notificationsReducer from './notificationsSlice'
 import pushReducer from './pushSlice'
@@ -18,6 +19,7 @@ export const store = configureStore({
     logs: logsReducer,
     notifications: notificationsReducer,
     push: pushReducer,
+    feedback: feedbackReducer,
   },
 })
 

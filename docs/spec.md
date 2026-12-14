@@ -123,6 +123,7 @@ Toàn hệ thống dùng một múi giờ duy nhất là giờ Việt Nam (`Asia
 
 ### 5.6 Cài đặt `/settings`
 - Tên hiển thị, bật/tắt thông báo đẩy trên thiết bị này, đăng xuất
+- **Góp ý cho nhà phát triển**: một ô nhập (tối đa 2.000 ký tự, có bộ đếm) và nút "Gửi góp ý"; gửi xong báo bằng toast, ô nhập được xoá, gửi lỗi thì giữ nguyên chữ đã gõ. Người dùng chỉ gửi: app không có danh sách, lịch sử hay số lượng góp ý đã gửi. Nhà phát triển đọc góp ý trực tiếp trong bảng `feedbacks` của database (ví dụ `SELECT created_at, user_id, message FROM feedbacks ORDER BY id DESC`). Tính năng này nằm ngoài danh sách MVP ban đầu, thêm theo yêu cầu riêng
 
 ### 5.8 Giữ đăng nhập
 - FE kiểm tra thời hạn token (đọc `exp` trong JWT, không cần gọi server) khi mở app, khi app trở lại màn hình trước (app cài ra màn hình chính được mở lại chứ không tải lại trang) và mỗi giờ khi app đang mở. Còn dưới 1 ngày thì gọi `POST /api/auth/refresh`, lưu token mới
@@ -177,6 +178,10 @@ notifications
 
 push_subscriptions
   id, user_id (FK), endpoint (unique), p256dh, auth, user_agent
+
+feedbacks
+  id, user_id (FK, nullable, SET NULL khi xoá tài khoản), message (tối đa 2000 ký tự), created_at, updated_at
+  index (created_at)
 ```
 
 Enum và hàm thuần ở BE: `RepeatType`, `TaskType`; lớp `ScheduleCalculator` với `firstDue(...)`, `nextAfterComplete(...)`, `snooze(...)` (có unit test, xem mục 10).
@@ -264,6 +269,8 @@ POST   /api/notifications/{id}/read  -> 204 (thông báo của người khác: 4
 GET    /api/push/public-key        -> { publicKey }
 POST   /api/push/subscribe         { endpoint, keys: { p256dh, auth } }
 DELETE /api/push/subscribe         { endpoint }
+
+POST   /api/feedback               { message } -> 201 không có nội dung (message không rỗng sau khi bỏ khoảng trắng đầu cuối, tối đa 2000 ký tự; lỗi theo khoá `message`); chỉ ghi, không có API đọc lại
 ```
 
 Mã trạng thái: 400 (validation), 401 (chưa đăng nhập/token sai), 404 (không thấy hoặc không thuộc user), 409 (email đã tồn tại), 429 (thử đăng nhập/đăng ký quá nhiều lần).
