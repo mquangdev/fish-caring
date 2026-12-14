@@ -48,18 +48,18 @@ export function TodayTaskCard({
       <div className="flex items-start gap-3">
         <TaskTypeIcon type={item.type} />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex min-w-0 flex-col text-sm text-muted-foreground">
-              {item.tankId !== null && item.tankName ? (
-                <Link to={`/tanks/${item.tankId}`} className="truncate underline-offset-4 hover:underline">
-                  {item.tankName}
-                </Link>
-              ) : (
-                <span>Việc chung</span>
-              )}
-              <span>{TASK_TYPE_LABELS[item.type]}</span>
-            </div>
+          <div className="mb-1 flex">
             <CountdownBadge dueAt={item.nextDueAt} now={current} />
+          </div>
+          <div className="flex min-w-0 flex-col text-sm text-muted-foreground">
+            {item.tankId !== null && item.tankName ? (
+              <Link to={`/tanks/${item.tankId}`} className="break-words underline-offset-4 hover:underline">
+                {item.tankName}
+              </Link>
+            ) : (
+              <span>Việc chung</span>
+            )}
+            <span>{TASK_TYPE_LABELS[item.type]}</span>
           </div>
           <p className="text-lg leading-snug font-semibold">{item.title}</p>
           {detail ? <p className="text-sm">{detail}</p> : null}
