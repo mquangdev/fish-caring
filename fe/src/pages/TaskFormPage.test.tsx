@@ -71,6 +71,36 @@ describe('TaskFormPage', () => {
     expect(await screen.findByLabelText('Đang tải lịch chăm')).toHaveAttribute('aria-busy', 'true')
   })
 
+  it('keeps the form on screen while the start date is cleared or half typed', async () => {
+    withTanks()
+    renderForm()
+    await userEvent.click(await screen.findByRole('radio', { name: 'Mỗi N ngày' }))
+    const date = screen.getByLabelText('Ngày bắt đầu')
+
+    // deleting one character at a time used to leave a half-typed date that crashed the preview
+    await userEvent.type(date, '{backspace}')
+    expect(date).toHaveValue('21/11/202')
+    expect(screen.getByText('Nhập đủ thông tin để xem lần nhắc đầu tiên.')).toBeInTheDocument()
+
+    await userEvent.clear(date)
+    expect(screen.getByRole('heading', { name: 'Thêm lịch chăm' })).toBeInTheDocument()
+    await userEvent.type(date, '1')
+    expect(screen.getByRole('heading', { name: 'Thêm lịch chăm' })).toBeInTheDocument()
+  })
+
+  it('keeps the form on screen while the interval is absurdly large', async () => {
+    withTanks()
+    renderForm()
+    await userEvent.click(await screen.findByRole('radio', { name: 'Mỗi N ngày' }))
+    await userEvent.clear(screen.getByLabelText('Ngày bắt đầu'))
+    await userEvent.type(screen.getByLabelText('Ngày bắt đầu'), '01012020')
+    await userEvent.clear(screen.getByLabelText('Số ngày'))
+    await userEvent.type(screen.getByLabelText('Số ngày'), '999999999999')
+
+    expect(screen.getByRole('heading', { name: 'Thêm lịch chăm' })).toBeInTheDocument()
+    expect(screen.getByText('Nhập đủ thông tin để xem lần nhắc đầu tiên.')).toBeInTheDocument()
+  })
+
   it('shows an error with retry when the tanks cannot be loaded', async () => {
     mockApi({ 'GET /tanks': { status: 500, data: { code: 'INTERNAL_ERROR' } } })
     renderForm()

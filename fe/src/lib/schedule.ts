@@ -1,3 +1,5 @@
+import { isIsoDate } from '@/lib/dateInput'
+import { isValidTime } from '@/lib/timeInput'
 import type { RepeatType } from '@/types/api'
 
 /**
@@ -7,6 +9,8 @@ import type { RepeatType } from '@/types/api'
  */
 
 const DAY_MS = 24 * 60 * 60 * 1000
+/** Far above the 60 days the form allows, far below the point where Date overflows. */
+const MAX_INTERVAL_DAYS = 3650
 
 function toDayNumber(date: string): number {
   const [year, month, day] = date.split('-').map(Number)
@@ -47,20 +51,25 @@ export interface ScheduleInput {
 /**
  * First due time, or null when the input is not enough to compute one (for example a missing
  * start date). It is strictly after `now` except for a one-off task, which is exactly its start.
+ * The form calls it on every keystroke, so text that is still being typed (a half-typed date, a
+ * time like "8:", an interval of 999999999) must give null and never throw.
  */
 export function firstDue(input: ScheduleInput, now: string): string | null {
   const { repeatType, timeOfDay, intervalDays, startDate } = input
   const today = now.slice(0, 10)
+  if (!isValidTime(timeOfDay)) return null
 
   if (repeatType === 'DAILY') {
     const candidate = at(today, timeOfDay)
     return candidate > now ? candidate : at(addDays(today, 1), timeOfDay)
   }
 
-  if (!startDate) return null
+  if (!startDate || !isIsoDate(startDate)) return null
   if (repeatType === 'ONCE') return at(startDate, timeOfDay)
 
-  if (!intervalDays || intervalDays < 1) return null
+  if (!intervalDays || !Number.isInteger(intervalDays) || intervalDays < 1 || intervalDays > MAX_INTERVAL_DAYS) {
+    return null
+  }
   const first = at(startDate, timeOfDay)
   if (first > now) return first
   const elapsed = toDayNumber(today) - toDayNumber(startDate)
