@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { FishIllustration } from '@/components/FishIllustration'
+import { Logo } from '@/components/Logo'
 import { PushBanner } from '@/components/PushBanner'
 import { TodayTaskCard } from '@/components/TodayTaskCard'
 import { Button } from '@/components/ui/button'
@@ -54,9 +55,14 @@ export default function HomePage() {
   return (
     <div className="flex flex-col gap-5 pb-16">
       <header className="flex flex-col gap-3 rounded-2xl bg-linear-to-br from-hero-from to-hero-to p-5 text-hero-foreground shadow-md">
-        <div>
-          <p className="text-sm font-medium opacity-90">{formatDayLabel(vietnamNow())}</p>
-          <h1 className="text-2xl font-bold">Xin chào, {user?.displayName}</h1>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm font-medium opacity-90">{formatDayLabel(vietnamNow())}</p>
+            <h1 className="text-2xl font-bold break-words">Xin chào, {user?.displayName}</h1>
+          </div>
+          <div className="shrink-0 rounded-xl bg-white px-2 py-1 shadow-sm">
+            <Logo className="h-9" />
+          </div>
         </div>
         {!loading && (due.length > 0 || upcoming.length > 0) ? (
           <p className="flex flex-wrap gap-2 text-sm font-semibold">
