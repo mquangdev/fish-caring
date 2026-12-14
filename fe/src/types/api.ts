@@ -17,6 +17,11 @@ export interface RegisterPayload {
   displayName: string
 }
 
+export interface GoogleLoginPayload {
+  idToken: string
+  nonce: string
+}
+
 export interface LoginPayload {
   email: string
   password: string

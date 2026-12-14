@@ -17,6 +17,7 @@ public class UserRepository {
             rs.getLong("id"),
             rs.getString("email"),
             rs.getString("password_hash"),
+            rs.getString("google_sub"),
             rs.getString("display_name"),
             rs.getObject("created_at", LocalDateTime.class),
             rs.getObject("updated_at", LocalDateTime.class));
@@ -43,6 +44,33 @@ public class UserRepository {
                 .param("id", id)
                 .query(MAPPER)
                 .optional();
+    }
+
+    public Optional<UserEntity> findByGoogleSub(String googleSub) {
+        return jdbc.sql(UserSql.FIND_BY_GOOGLE_SUB)
+                .param("googleSub", googleSub)
+                .query(MAPPER)
+                .optional();
+    }
+
+    /** Creates an account that has no password and signs in with Google only. */
+    public long insertGoogle(String email, String displayName, String googleSub, LocalDateTime now) {
+        KeyHolder keys = new GeneratedKeyHolder();
+        jdbc.sql(UserSql.INSERT_GOOGLE)
+                .param("email", email)
+                .param("displayName", displayName)
+                .param("googleSub", googleSub)
+                .param("now", now)
+                .update(keys);
+        return keys.getKey().longValue();
+    }
+
+    public void linkGoogle(long id, String googleSub, LocalDateTime now) {
+        jdbc.sql(UserSql.LINK_GOOGLE)
+                .param("id", id)
+                .param("googleSub", googleSub)
+                .param("now", now)
+                .update();
     }
 
     public Optional<UserEntity> findByEmail(String email) {

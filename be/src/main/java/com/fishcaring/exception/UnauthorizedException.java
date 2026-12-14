@@ -8,6 +8,7 @@ public class UnauthorizedException extends RuntimeException {
 
     public static final String INVALID_CREDENTIALS = "INVALID_CREDENTIALS";
     public static final String UNAUTHORIZED = "UNAUTHORIZED";
+    public static final String INVALID_GOOGLE_TOKEN = "INVALID_GOOGLE_TOKEN";
 
     private final String code;
 
@@ -19,6 +20,11 @@ public class UnauthorizedException extends RuntimeException {
     /** Same error for an unknown email and a wrong password, so the email is not revealed. */
     public static UnauthorizedException invalidCredentials() {
         return new UnauthorizedException(INVALID_CREDENTIALS, "Invalid email or password");
+    }
+
+    /** The Google token is forged, expired, for another app, or its email is not verified. */
+    public static UnauthorizedException invalidGoogleToken() {
+        return new UnauthorizedException(INVALID_GOOGLE_TOKEN, "Google sign-in could not be verified");
     }
 
     public static UnauthorizedException unauthorized() {

@@ -5,6 +5,7 @@ import { ApiError, NETWORK_ERROR } from '@/api/axiosClient'
 const BY_CODE: Record<string, string> = {
   [NETWORK_ERROR]: 'Không kết nối được máy chủ. Vui lòng thử lại.',
   INVALID_CREDENTIALS: 'Email hoặc mật khẩu không đúng.',
+  INVALID_GOOGLE_TOKEN: 'Không xác nhận được tài khoản Google. Vui lòng thử lại hoặc đăng nhập bằng email.',
   UNAUTHORIZED: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
   VALIDATION_ERROR: 'Thông tin chưa hợp lệ. Vui lòng kiểm tra lại.',
   BAD_REQUEST: 'Yêu cầu không hợp lệ. Vui lòng thử lại.',
@@ -12,6 +13,13 @@ const BY_CODE: Record<string, string> = {
   CONFLICT: 'Thông tin này đã tồn tại.',
   TOO_MANY_REQUESTS: 'Bạn thử quá nhiều lần. Vui lòng đợi vài phút rồi thử lại.',
   INTERNAL_ERROR: 'Máy chủ đang gặp sự cố. Vui lòng thử lại sau.',
+}
+
+export const GOOGLE_MESSAGES = {
+  cancelled: 'Bạn đã huỷ đăng nhập bằng Google.',
+  expired: 'Phiên đăng nhập Google đã quá hạn. Vui lòng thử lại.',
+  invalid: 'Không hoàn tất được đăng nhập bằng Google. Vui lòng thử lại.',
+  notReady: 'Đăng nhập bằng Google chưa sẵn sàng. Bạn có thể đăng nhập bằng email.',
 }
 
 export const GENERIC_ERROR = 'Đã có lỗi xảy ra. Vui lòng thử lại.'

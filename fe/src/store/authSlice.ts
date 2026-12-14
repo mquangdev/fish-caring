@@ -3,7 +3,7 @@ import { errorMessage } from '@/lib/messages'
 import { shouldRefreshToken } from '@/lib/tokenExpiry'
 import { clearStoredToken, getStoredToken, storeToken } from '@/lib/tokenStorage'
 import * as authService from '@/services/authService'
-import type { LoginPayload, RegisterPayload, User } from '@/types/api'
+import type { GoogleLoginPayload, LoginPayload, RegisterPayload, User } from '@/types/api'
 import { toFailure, type Failure, type RequestStatus } from './failure'
 
 export type { RequestStatus }
@@ -42,6 +42,20 @@ export const login = createAsyncThunk<
 >('auth/login', async (payload, { rejectWithValue }) => {
   try {
     const result = await authService.login(payload)
+    storeToken(result.token)
+    return result
+  } catch (error) {
+    return rejectWithValue(toFailure(error))
+  }
+})
+
+export const loginWithGoogle = createAsyncThunk<
+  { token: string; user: User },
+  GoogleLoginPayload,
+  { rejectValue: AuthFailure }
+>('auth/loginWithGoogle', async (payload, { rejectWithValue }) => {
+  try {
+    const result = await authService.loginWithGoogle(payload)
     storeToken(result.token)
     return result
   } catch (error) {
@@ -148,6 +162,9 @@ const authSlice = createSlice({
       .addCase(login.pending, pending)
       .addCase(login.fulfilled, authenticated)
       .addCase(login.rejected, failed)
+      .addCase(loginWithGoogle.pending, pending)
+      .addCase(loginWithGoogle.fulfilled, authenticated)
+      .addCase(loginWithGoogle.rejected, failed)
       .addCase(register.pending, pending)
       .addCase(register.fulfilled, authenticated)
       .addCase(register.rejected, failed)
