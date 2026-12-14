@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Route, Routes, useLocation } from 'react-router-dom'
 import { AppLayout } from '@/components/AppLayout'
+import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { RequireAuth } from '@/components/RequireAuth'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Toaster } from '@/components/ui/sonner'
@@ -28,29 +29,32 @@ function PageFallback() {
 }
 
 export default function App() {
+  const { pathname } = useLocation()
   return (
     <>
-      <Suspense fallback={<PageFallback />}>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route element={<RequireAuth />}>
-            <Route element={<AppLayout />}>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/tanks" element={<TanksPage />} />
-              <Route path="/tanks/new" element={<TankFormPage />} />
-              <Route path="/tanks/:id" element={<TankDetailPage />} />
-              <Route path="/tanks/:id/edit" element={<TankFormPage />} />
-              <Route path="/tanks/:id/tasks/new" element={<TaskFormPage />} />
-              <Route path="/tasks/new" element={<TaskFormPage />} />
-              <Route path="/tasks/:taskId/edit" element={<TaskFormPage />} />
-              <Route path="/notifications" element={<NotificationsPage />} />
-              <Route path="/settings" element={<SettingsPage />} />
+      <ErrorBoundary resetKey={pathname}>
+        <Suspense fallback={<PageFallback />}>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route element={<RequireAuth />}>
+              <Route element={<AppLayout />}>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/tanks" element={<TanksPage />} />
+                <Route path="/tanks/new" element={<TankFormPage />} />
+                <Route path="/tanks/:id" element={<TankDetailPage />} />
+                <Route path="/tanks/:id/edit" element={<TankFormPage />} />
+                <Route path="/tanks/:id/tasks/new" element={<TaskFormPage />} />
+                <Route path="/tasks/new" element={<TaskFormPage />} />
+                <Route path="/tasks/:taskId/edit" element={<TaskFormPage />} />
+                <Route path="/notifications" element={<NotificationsPage />} />
+                <Route path="/settings" element={<SettingsPage />} />
+              </Route>
             </Route>
-          </Route>
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
-      </Suspense>
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </Suspense>
+      </ErrorBoundary>
       <Toaster />
     </>
   )
