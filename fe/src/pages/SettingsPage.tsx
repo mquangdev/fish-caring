@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { FormField } from '@/components/FormField'
 import { FeedbackCard } from '@/components/FeedbackCard'
 import { PushSettingsCard } from '@/components/PushSettingsCard'
+import { SoundSettingsCard } from '@/components/SoundSettingsCard'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { validateDisplayName } from '@/lib/validation'
@@ -78,6 +79,8 @@ export default function SettingsPage() {
       </Card>
 
       <PushSettingsCard />
+
+      <SoundSettingsCard />
 
       <FeedbackCard />
 
