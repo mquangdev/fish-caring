@@ -27,6 +27,12 @@ export async function login(payload: LoginPayload): Promise<AuthResponse> {
   return data;
 }
 
+/** Swaps the current (still valid) token for a fresh one. */
+export async function refresh(): Promise<AuthResponse> {
+  const { data } = await axiosClient.post<AuthResponse>("/auth/refresh");
+  return data;
+}
+
 export async function fetchMe(): Promise<User> {
   const { data } = await axiosClient.get<User>("/me");
   return data;

@@ -123,6 +123,11 @@ Toàn hệ thống dùng một múi giờ duy nhất là giờ Việt Nam (`Asia
 ### 5.6 Cài đặt `/settings`
 - Tên hiển thị, bật/tắt thông báo đẩy trên thiết bị này, đăng xuất
 
+### 5.8 Giữ đăng nhập
+- FE kiểm tra thời hạn token (đọc `exp` trong JWT, không cần gọi server) khi mở app, khi app trở lại màn hình trước (app cài ra màn hình chính được mở lại chứ không tải lại trang) và mỗi giờ khi app đang mở. Còn dưới 1 ngày thì gọi `POST /api/auth/refresh`, lưu token mới
+- Lỗi mạng khi gia hạn thì bỏ qua và thử lại lần kiểm tra sau; token đã hết hạn thì vẫn theo luồng 401, về `/login`
+- Hệ quả: dùng app ít nhất một lần trong mỗi 29 ngày thì không phải đăng nhập lại. Quá 30 ngày không mở thì phải đăng nhập lại
+
 ### 5.7 Thành phần dùng chung
 - Chế độ sáng/tối theo hệ thống
 - Chữ lớn, vùng chạm tối thiểu 44px
@@ -193,11 +198,12 @@ Enum và hàm thuần ở BE: `RepeatType`, `TaskType`; lớp `ScheduleCalculato
 
 ## 8. API (REST, JSON, prefix `/api`)
 
-Xác thực: header `Authorization: Bearer <JWT>` (HS256, claim `sub` = id user). JWT hết hạn sau 7 ngày (`JWT_EXPIRES_DAYS`), chưa có refresh token ở MVP. `JWT_SECRET` bắt buộc, tối thiểu 32 ký tự, không có giá trị mặc định. Thiếu hoặc sai token trả `401` với `code = UNAUTHORIZED`. `register` trả `201`, `login` trả `200`. Lỗi trả về dạng `{ "code": "...", "message": "...", "fieldErrors": { ... } }`.
+Xác thực: header `Authorization: Bearer <JWT>` (HS256, claim `sub` = id user). JWT hết hạn sau `JWT_EXPIRES_DAYS` ngày (mặc định 7; bản triển khai đặt 30). Không có refresh token riêng: FE đọc `exp` trong JWT và khi token còn dưới 1 ngày thì gọi `POST /api/auth/refresh` để lấy token mới (xem mục 5.8). Token đã hết hạn thì không gia hạn được, người dùng phải đăng nhập lại. `JWT_SECRET` bắt buộc, tối thiểu 32 ký tự, không có giá trị mặc định. Thiếu hoặc sai token trả `401` với `code = UNAUTHORIZED`. `register` trả `201`, `login` trả `200`. Lỗi trả về dạng `{ "code": "...", "message": "...", "fieldErrors": { ... } }`.
 
 ```
 POST   /api/auth/register          { email, password, displayName } -> { token, user }
 POST   /api/auth/login             { email, password } -> { token, user }
+POST   /api/auth/refresh           (cần token còn hạn) -> { token, user }: đổi token hiện tại lấy token mới cùng hạn `JWT_EXPIRES_DAYS`; token hết hạn hoặc sai: 401
 GET    /api/me                     -> user
 PATCH  /api/me                     { displayName? } -> user
 

@@ -1,5 +1,6 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit'
 import { errorMessage } from '@/lib/messages'
+import { shouldRefreshToken } from '@/lib/tokenExpiry'
 import { clearStoredToken, getStoredToken, storeToken } from '@/lib/tokenStorage'
 import * as authService from '@/services/authService'
 import type { LoginPayload, RegisterPayload, User } from '@/types/api'
@@ -74,6 +75,27 @@ export const restoreSession = createAsyncThunk<User, void, { rejectValue: AuthFa
   },
 )
 
+/**
+ * Quietly swaps a token with less than a day left for a new one, so people who keep using the app
+ * never have to log in again. Does nothing when the token is fine, and a failure changes nothing:
+ * an expired token is handled by the 401 handler on the next real request.
+ */
+export const refreshSession = createAsyncThunk<
+  { token: string; user: User } | null,
+  void,
+  { state: { auth: AuthState } }
+>('auth/refreshSession', async (_, { getState }) => {
+  const token = getState().auth.token
+  if (!token || !shouldRefreshToken(token)) return null
+  try {
+    const result = await authService.refresh()
+    storeToken(result.token)
+    return result
+  } catch {
+    return null
+  }
+})
+
 export const updateDisplayName = createAsyncThunk<User, string, { rejectValue: AuthFailure }>(
   'auth/updateDisplayName',
   async (displayName, { rejectWithValue }) => {
@@ -141,6 +163,14 @@ const authSlice = createSlice({
         state.user = null
         state.initialized = true
         state.error = action.payload?.message ?? null
+      })
+
+      .addCase(refreshSession.fulfilled, (state, action) => {
+        // ignore a result that arrives after the user signed out
+        if (action.payload && state.token) {
+          state.token = action.payload.token
+          state.user = action.payload.user
+        }
       })
 
       .addCase(updateDisplayName.pending, pending)

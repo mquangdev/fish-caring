@@ -116,6 +116,23 @@ class AuthServiceTest {
     }
 
     @Test
+    void refreshIssuesANewTokenForTheSameUser() {
+        when(users.findById(7L)).thenReturn(Optional.of(user(7L, "alice@example.com", "secret-pass")));
+
+        AuthResponse response = service.refresh(7L);
+
+        assertThat(response.getToken()).isEqualTo("signed-token");
+        assertThat(response.getUser().getId()).isEqualTo(7L);
+    }
+
+    @Test
+    void refreshFailsWhenTheUserNoLongerExists() {
+        when(users.findById(7L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.refresh(7L)).isInstanceOf(UnauthorizedException.class);
+    }
+
+    @Test
     void wrongPasswordAndUnknownEmailFailWithTheSameError() {
         when(users.findByEmail("alice@example.com")).thenReturn(Optional.of(user(7L, "alice@example.com", "secret-pass")));
         when(users.findByEmail("nobody@example.com")).thenReturn(Optional.empty());
