@@ -76,6 +76,26 @@ describe('HomePage', () => {
     expect(await screen.findByText('Hôm nay không có việc gì, nghỉ ngơi thôi')).toBeInTheDocument()
   })
 
+  it('shows the first steps for a new user, each one a link to where it is done', async () => {
+    mockApi({ 'GET /today': { status: 200, data: { due: [], upcoming: [] } } })
+    renderHome()
+
+    const steps = await screen.findByRole('list', { name: 'Bắt đầu với Fish Caring' })
+    expect(within(steps).getByRole('link', { name: /Thêm bể đầu tiên/ })).toHaveAttribute('href', '/tanks/new')
+    expect(within(steps).getByRole('link', { name: /Đặt lịch chăm/ })).toHaveAttribute('href', '/tasks/new')
+    expect(within(steps).getByRole('link', { name: /Bật thông báo/ })).toHaveAttribute('href', '/settings')
+  })
+
+  it('shows today, the number of tasks and a button to add a schedule', async () => {
+    mockApi({ 'GET /today': { status: 200, data: { due: [WORMS, FEED], upcoming: [LATER] } } })
+    renderHome()
+
+    expect(await screen.findByText('2 việc cần làm ngay')).toBeInTheDocument()
+    expect(screen.getByText('1 việc sắp tới')).toBeInTheDocument()
+    expect(screen.getByText('Thứ bảy, 21/11/2026')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Thêm lịch chăm' })).toHaveAttribute('href', '/tasks/new')
+  })
+
   it('shows an error with a retry button, and retry loads the list', async () => {
     mockApi({ 'GET /today': { status: 500, data: { code: 'INTERNAL_ERROR' } } })
     renderHome()

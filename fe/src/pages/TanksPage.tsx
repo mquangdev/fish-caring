@@ -21,13 +21,16 @@ export default function TanksPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold">Bể của tôi</h1>
+      <div>
+        <h1 className="text-2xl font-bold">Bể của tôi</h1>
+        {items.length > 0 ? <p className="text-sm text-muted-foreground">{items.length} bể đang chăm</p> : null}
+      </div>
 
       {loading ? (
         <div className="flex flex-col gap-3" aria-busy="true" aria-label="Đang tải danh sách bể">
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-24 w-full" />
+          <Skeleton className="h-24 w-full rounded-2xl" />
+          <Skeleton className="h-24 w-full rounded-2xl" />
+          <Skeleton className="h-24 w-full rounded-2xl" />
         </div>
       ) : listStatus === 'failed' && items.length === 0 ? (
         <div role="alert" className="flex flex-col items-center gap-3 rounded-xl border border-destructive/40 px-6 py-8 text-center">
@@ -48,7 +51,7 @@ export default function TanksPage() {
           }
         />
       ) : (
-        <ul className="flex flex-col gap-3 pb-20">
+        <ul className="flex flex-col gap-3">
           {items.map((tank) => (
             <li key={tank.id}>
               <TankCard tank={tank} />

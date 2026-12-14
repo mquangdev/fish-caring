@@ -33,7 +33,7 @@ export function PushBanner() {
   }
 
   return (
-    <section aria-label="Bật thông báo" className="flex flex-col gap-3 rounded-xl border bg-accent px-4 py-4 text-accent-foreground">
+    <section aria-label="Bật thông báo" className="flex flex-col gap-3 rounded-2xl border-0 bg-accent px-4 py-4 text-accent-foreground shadow-sm">
       <div className="flex items-start gap-3">
         <BellRing className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
         <p className="text-sm">Bật thông báo để được nhắc trước 30 phút khi gần đến giờ chăm, kể cả khi đóng trình duyệt.</p>

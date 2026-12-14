@@ -25,7 +25,7 @@ export function GeneralTasksSection() {
   return (
     <section aria-labelledby="general-tasks-heading" className="flex flex-col gap-3 pb-20">
       <div className="flex items-center justify-between gap-3">
-        <h2 id="general-tasks-heading" className="text-lg font-semibold">
+        <h2 id="general-tasks-heading" className="text-lg font-bold">
           Việc chung
         </h2>
         <Button asChild variant="outline" size="sm">

@@ -1,9 +1,12 @@
+import { Check, Clock, MoonStar } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { TaskTypeIcon } from '@/components/TaskTypeIcon'
 import { Button } from '@/components/ui/button'
 import { formatDateTime } from '@/lib/format'
 import { TASK_TYPE_LABELS } from '@/lib/labels'
 import { vietnamNow } from '@/lib/schedule'
 import { describeDetail } from '@/lib/taskText'
+import { cn } from '@/lib/utils'
 import type { TodayItem } from '@/types/api'
 
 interface TodayTaskCardProps {
@@ -18,7 +21,7 @@ interface TodayTaskCardProps {
   onSnooze?: (item: TodayItem) => void
 }
 
-/** One task of the "Hôm nay" screen: where, what and when, with two big buttons when it is due. */
+/** One task of the "Hôm nay" screen: what, where and when, with two big buttons when it is due. */
 export function TodayTaskCard({
   item,
   withActions,
@@ -31,43 +34,54 @@ export function TodayTaskCard({
   const overdue = item.nextDueAt.slice(0, 10) < vietnamNow().slice(0, 10)
 
   return (
-    <li className="flex flex-col gap-3 rounded-xl border bg-card px-4 py-4">
-      <div className="flex flex-col gap-1">
-        <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
-          {item.tankId !== null && item.tankName ? (
-            <Link to={`/tanks/${item.tankId}`} className="min-w-0 truncate underline-offset-4 hover:underline">
-              {item.tankName}
-            </Link>
-          ) : (
-            <span>Việc chung</span>
-          )}
-          <span className="shrink-0">{TASK_TYPE_LABELS[item.type]}</span>
+    <li
+      className={cn(
+        'flex flex-col gap-4 rounded-2xl border bg-card p-4 shadow-sm',
+        overdue && 'border-destructive/40',
+      )}
+    >
+      <div className="flex items-start gap-3">
+        <TaskTypeIcon type={item.type} />
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
+            {item.tankId !== null && item.tankName ? (
+              <Link to={`/tanks/${item.tankId}`} className="min-w-0 truncate underline-offset-4 hover:underline">
+                {item.tankName}
+              </Link>
+            ) : (
+              <span>Việc chung</span>
+            )}
+            <span className="shrink-0">{TASK_TYPE_LABELS[item.type]}</span>
+          </div>
+          <p className="text-lg leading-snug font-semibold">{item.title}</p>
+          {detail ? <p className="text-sm">{detail}</p> : null}
+          {item.note ? <p className="text-sm whitespace-pre-wrap text-muted-foreground">{item.note}</p> : null}
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <Clock className="size-4" aria-hidden="true" />
+            <span>Hẹn: {formatDateTime(item.nextDueAt)}</span>
+            {overdue ? (
+              <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive">
+                Quá hạn
+              </span>
+            ) : null}
+          </p>
         </div>
-        <p className="text-lg font-semibold">{item.title}</p>
-        {detail ? <p className="text-sm">{detail}</p> : null}
-        {item.note ? <p className="text-sm whitespace-pre-wrap text-muted-foreground">{item.note}</p> : null}
-        <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <span>Hẹn: {formatDateTime(item.nextDueAt)}</span>
-          {overdue ? (
-            <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
-              Quá hạn
-            </span>
-          ) : null}
-        </p>
       </div>
 
       {withActions ? (
-        <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="flex flex-wrap gap-2">
           <Button
-            variant={primary ? 'default' : 'outline'}
+            variant={primary ? 'success' : 'outline'}
             size="lg"
-            className="sm:flex-1"
+            className="min-w-32 flex-1 px-3"
             disabled={acting}
             onClick={() => onComplete?.(item)}
           >
+            <Check aria-hidden="true" />
             Hoàn thành
           </Button>
-          <Button variant="outline" size="lg" className="sm:flex-1" disabled={acting} onClick={() => onSnooze?.(item)}>
+          <Button variant="outline" size="lg" className="min-w-32 flex-1 px-3" disabled={acting} onClick={() => onSnooze?.(item)}>
+            <MoonStar aria-hidden="true" />
             Hoãn đến mai
           </Button>
         </div>
