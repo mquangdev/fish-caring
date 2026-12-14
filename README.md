@@ -55,6 +55,7 @@ MVP1 đã xong toàn bộ milestone M0 đến M9 (xem mục 11 của [docs/spec.
    | Biến | Dùng khi | Ý nghĩa |
    |---|---|---|
    | `VITE_API_PROXY` | chỉ khi chạy `npm run dev` | nơi dev server chuyển `/api` tới (mặc định `http://localhost:8080`). Đặt trong `fe/.env.local` thì khỏi gõ `$env:VITE_API_PROXY` mỗi lần; biến đặt trong shell vẫn thắng |
+   | `VITE_GOOGLE_CLIENT_ID` | khi build, tuỳ chọn | Client ID công khai của Google (không phải bí mật). Có giá trị thì hiện nút "Đăng nhập bằng Google"; trong Google Cloud phải khai báo Authorized redirect URI `<địa chỉ web>/login/google`. Đặt cùng giá trị với `GOOGLE_CLIENT_ID` của backend |
    | `VITE_API_BASE_URL` | khi build, mọi môi trường | địa chỉ backend, **không kèm `/api`** (`axiosClient` ghép thành `<địa chỉ>/api`). Để trống = `/api` trên cùng domain (dev proxy). Đặt thành `https://api.ten-mien.com` để gọi thẳng backend ở domain khác |
 
    Lưu ý: `VITE_API_BASE_URL` được ghi vào bản build, nên đổi giá trị rồi phải build/deploy lại. Trên Vercel đặt nó ở Project Settings, Environment Variables, không tạo `.env.production` trong repo. Khi gọi thẳng domain khác thì backend phải có `CORS_ALLOWED_ORIGIN` chứa domain của web, và domain đó phải là HTTPS thì điện thoại mới bật được thông báo đẩy. Chỉ biến bắt đầu bằng `VITE_` lọt vào trình duyệt, nên không đặt bí mật vào đây.
@@ -84,6 +85,7 @@ Test backend: `cd be; .\mvnw verify` (chạy trên H2, không cần MySQL).
 
 1. **Sinh khoá bí mật** (chạy trên máy bạn, không commit):
    - `JWT_SECRET`: lệnh PowerShell ở mục "Chạy local".
+   - `GOOGLE_CLIENT_ID` (tuỳ chọn): Client ID Google để bật đăng nhập bằng Google; để trống thì tính năng này tắt.
    - Cặp khoá VAPID: `cd be; .\mvnw -q compile; java -cp target/classes com.fishcaring.service.VapidKeyGenerator`.
 2. **Railway, backend:** New Project, Deploy from GitHub repo, chọn repo này; ở Settings của service đặt **Root Directory** là `be` (Railway tự dùng `be/Dockerfile`). Trong Networking bấm Generate Domain để lấy địa chỉ HTTPS. Health check path: `/actuator/health`.
 3. **Railway, MySQL:** trong cùng project, New, Database, MySQL. Rồi ở service backend, tab Variables, thêm (cú pháp `${{...}}` là tham chiếu biến của service MySQL, tên service MySQL của bạn có thể khác):

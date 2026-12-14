@@ -13,10 +13,10 @@ class AppPropertiesTest {
 
     @Test
     void withoutVapidSettingsWebPushIsOff() {
-        assertThat(new AppProperties("http://localhost:5173", JWT, null).vapidKeys()).isEmpty();
+        assertThat(new AppProperties("http://localhost:5173", JWT, null, null).vapidKeys()).isEmpty();
         // the application.yml gives empty strings when the variables are not set
-        assertThat(new AppProperties("http://localhost:5173", JWT, new AppProperties.Vapid("", "", "")).vapidKeys()).isEmpty();
-        assertThat(new AppProperties("http://localhost:5173", JWT, new AppProperties.Vapid(null, "  ", null)).vapid()).isNull();
+        assertThat(new AppProperties("http://localhost:5173", JWT, new AppProperties.Vapid("", "", ""), null).vapidKeys()).isEmpty();
+        assertThat(new AppProperties("http://localhost:5173", JWT, new AppProperties.Vapid(null, "  ", null), null).vapid()).isNull();
     }
 
     @Test
@@ -24,7 +24,7 @@ class AppPropertiesTest {
         String[] pair = VapidKeys.generate();
 
         AppProperties properties = new AppProperties("http://localhost:5173", JWT,
-                new AppProperties.Vapid(pair[0], pair[1], SUBJECT));
+                new AppProperties.Vapid(pair[0], pair[1], SUBJECT), null);
 
         assertThat(properties.vapidKeys()).isPresent();
         assertThat(properties.vapidKeys().orElseThrow().publicKeyBase64Url()).isEqualTo(pair[0]);
@@ -61,6 +61,6 @@ class AppPropertiesTest {
 
     @Test
     void theJwtSettingsAreStillRequired() {
-        assertThatThrownBy(() -> new AppProperties("http://localhost:5173", null, null)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> new AppProperties("http://localhost:5173", null, null, null)).isInstanceOf(IllegalStateException.class);
     }
 }

@@ -72,7 +72,7 @@ class PushNotifierTest {
     }
 
     private PushNotifier notifier(AppProperties.Vapid vapid) {
-        AppProperties properties = new AppProperties("http://localhost:5173", new AppProperties.Jwt("s".repeat(32), 7), vapid);
+        AppProperties properties = new AppProperties("http://localhost:5173", new AppProperties.Jwt("s".repeat(32), 7), vapid, null);
         return new PushNotifier(subscriptions, gateway, validator, properties, JsonMapper.builder().build(), CLOCK, Runnable::run);
     }
 

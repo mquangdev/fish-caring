@@ -7,7 +7,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /** Custom settings under the {@code app} prefix in application.yml. */
 @ConfigurationProperties("app")
-public record AppProperties(String corsAllowedOrigin, Jwt jwt, Vapid vapid) {
+public record AppProperties(String corsAllowedOrigin, Jwt jwt, Vapid vapid, Google google) {
 
     private static final int MIN_SECRET_BYTES = 32;
 
@@ -19,6 +19,19 @@ public record AppProperties(String corsAllowedOrigin, Jwt jwt, Vapid vapid) {
         if (vapid != null && vapid.isEmpty()) {
             vapid = null;
         }
+        // no Google client id means "Sign in with Google" is off
+        if (google != null && (google.clientId() == null || google.clientId().isBlank())) {
+            google = null;
+        }
+    }
+
+    /** The Google OAuth client id when "Sign in with Google" is configured, empty when it is off. */
+    public Optional<String> googleClientId() {
+        return google == null ? Optional.empty() : Optional.of(google.clientId().trim());
+    }
+
+    /** Google sign-in settings. The client id is public (it is also in the web app), so it is not a secret. */
+    public record Google(String clientId) {
     }
 
     /** The VAPID keys when Web Push is configured, empty when it is off. */

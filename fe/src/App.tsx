@@ -6,6 +6,7 @@ import { RequireAuth } from '@/components/RequireAuth'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Toaster } from '@/components/ui/sonner'
 import HomePage from '@/pages/HomePage'
+import GoogleCallbackPage from '@/pages/GoogleCallbackPage'
 import LoginPage from '@/pages/LoginPage'
 import NotFoundPage from '@/pages/NotFoundPage'
 import RegisterPage from '@/pages/RegisterPage'
@@ -36,6 +37,7 @@ export default function App() {
         <Suspense fallback={<PageFallback />}>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/login/google" element={<GoogleCallbackPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route element={<RequireAuth />}>
               <Route element={<AppLayout />}>

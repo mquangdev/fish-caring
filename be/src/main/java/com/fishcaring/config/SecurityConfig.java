@@ -53,22 +53,23 @@ public class SecurityConfig {
                         .jwt(Customizer.withDefaults()))
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login", "/api/auth/google").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .anyRequest().authenticated());
         return http.build();
     }
 
     /**
-     * Register and login are public, so an old or expired token a client still sends must not make
-     * them fail with 401: the Authorization header is ignored on those two routes.
+     * Register, login and Google sign-in are public, so an old or expired token a client still sends must
+     * not make them fail with 401: the Authorization header is ignored on those routes.
      */
     private static BearerTokenResolver publicRoutesIgnoreTokens() {
         DefaultBearerTokenResolver delegate = new DefaultBearerTokenResolver();
         return request -> {
             String path = request.getRequestURI();
             boolean publicRoute = HttpMethod.POST.matches(request.getMethod())
-                    && ("/api/auth/register".equals(path) || "/api/auth/login".equals(path));
+                    && ("/api/auth/register".equals(path) || "/api/auth/login".equals(path)
+                    || "/api/auth/google".equals(path));
             return publicRoute ? null : delegate.resolve(request);
         };
     }

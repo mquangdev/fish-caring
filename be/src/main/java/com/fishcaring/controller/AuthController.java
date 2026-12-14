@@ -1,6 +1,7 @@
 package com.fishcaring.controller;
 
 import com.fishcaring.dto.AuthResponse;
+import com.fishcaring.dto.GoogleLoginRequest;
 import com.fishcaring.dto.LoginRequest;
 import com.fishcaring.dto.RegisterRequest;
 import com.fishcaring.service.AuthService;
@@ -34,6 +35,11 @@ public class AuthController {
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
+    }
+
+    @PostMapping("/google")
+    public AuthResponse google(@Valid @RequestBody GoogleLoginRequest request) {
+        return authService.loginWithGoogle(request);
     }
 
     /** Swaps a still-valid token for a fresh one, so people who keep using the app stay signed in. */

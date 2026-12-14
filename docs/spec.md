@@ -85,7 +85,7 @@ Toàn hệ thống dùng một múi giờ duy nhất là giờ Việt Nam (`Asia
 
 ### 5.0 Routes (FE)
 
-`/login`, `/register`, `/` (Hôm nay), `/tanks` (danh sách bể), `/tanks/new`, `/tanks/:id` (chi tiết bể), `/tanks/:id/edit`, `/tanks/:id/tasks/new` (thêm lịch vào bể), `/tasks/new` (thêm lịch không gắn bể), `/tasks/:taskId/edit` (sửa lịch, kể cả đổi bể), `/tasks/:taskId/copy` (sao chép lịch sang bể khác: mở form điền sẵn, chỉ tạo lịch mới khi bấm "Lưu bản sao"), `/notifications`, `/settings`. Các route ngoài `/login` và `/register` cần đăng nhập. Có trang 404 tiếng Việt.
+`/login`, `/login/google` (nơi Google chuyển người dùng về sau khi chọn tài khoản), `/register`, `/` (Hôm nay), `/tanks` (danh sách bể), `/tanks/new`, `/tanks/:id` (chi tiết bể), `/tanks/:id/edit`, `/tanks/:id/tasks/new` (thêm lịch vào bể), `/tasks/new` (thêm lịch không gắn bể), `/tasks/:taskId/edit` (sửa lịch, kể cả đổi bể), `/tasks/:taskId/copy` (sao chép lịch sang bể khác: mở form điền sẵn, chỉ tạo lịch mới khi bấm "Lưu bản sao"), `/notifications`, `/settings`. Các route ngoài `/login`, `/login/google` và `/register` cần đăng nhập. Có trang 404 tiếng Việt.
 
 Điều hướng dưới đáy màn hình (mobile): Hôm nay, Bể của tôi, Thông báo (có chấm số chưa đọc), Cài đặt.
 
@@ -145,7 +145,7 @@ Bảng MySQL, tạo bằng Flyway (`V1__init.sql`). Khoá chính `BIGINT AUTO_IN
 
 ```
 users
-  id, email (unique, lowercase), password_hash, display_name
+  id, email (unique, lowercase), password_hash (NULL với tài khoản chỉ đăng nhập bằng Google), google_sub (unique, NULL nếu chưa liên kết Google), display_name
 
 tanks
   id, user_id (FK), name, volume_liters (DECIMAL(7,1), nullable),
@@ -211,6 +211,7 @@ Xác thực: header `Authorization: Bearer <JWT>` (HS256, claim `sub` = id user)
 ```
 POST   /api/auth/register          { email, password, displayName } -> { token, user }
 POST   /api/auth/login             { email, password } -> { token, user }
+POST   /api/auth/google            { idToken, nonce } -> { token, user }: đăng nhập bằng Google (xem mục 8.1)
 POST   /api/auth/refresh           (cần token còn hạn) -> { token, user }: đổi token hiện tại lấy token mới cùng hạn `JWT_EXPIRES_DAYS`; token hết hạn hoặc sai: 401
 GET    /api/me                     -> user
 PATCH  /api/me                     { displayName? } -> user
@@ -277,6 +278,15 @@ POST   /api/feedback               { message } -> 201 không có nội dung (mes
 
 Mã trạng thái: 400 (validation), 401 (chưa đăng nhập/token sai), 404 (không thấy hoặc không thuộc user), 409 (email đã tồn tại), 429 (thử đăng nhập/đăng ký quá nhiều lần).
 
+### 8.1. Đăng nhập bằng Google
+
+- Miễn phí; chỉ cần Google Cloud project có OAuth Client ID (loại Web application). Client ID là công khai, không phải bí mật; **Client secret không dùng và không đưa vào hệ thống**
+- FE chuyển người dùng sang Google bằng redirect (không popup, vì popup không ổn định trong app thêm vào màn hình chính trên iPhone) với `response_type=id_token`, `nonce` và `state` sinh ngẫu nhiên, lưu ở `localStorage` tối đa 10 phút. Google chuyển về `/login/google#id_token=...&state=...`; FE kiểm tra `state`, xoá phần `#` khỏi thanh địa chỉ rồi gọi `POST /api/auth/google`
+- BE kiểm tra ID token bằng khoá công khai của Google: chữ ký, hạn dùng, `iss` là Google, `aud` là `GOOGLE_CLIENT_ID`, `nonce` khớp, có `sub` và `email`. Sai bất kỳ điều nào: `401` với `code = INVALID_GOOGLE_TOKEN`. Chưa cấu hình `GOOGLE_CLIENT_ID`: `404`
+- Tìm tài khoản theo `google_sub`; chưa có thì tìm theo email (chỉ khi Google xác nhận `email_verified`) và liên kết vào tài khoản đó, giữ nguyên dữ liệu; chưa có nữa thì tạo tài khoản mới không mật khẩu. Email đã gắn với một tài khoản Google khác thì từ chối
+- Đăng nhập bằng email và mật khẩu vẫn giữ nguyên; tài khoản không có mật khẩu không thể đăng nhập bằng mật khẩu
+- FE chỉ hiện nút khi có `VITE_GOOGLE_CLIENT_ID`. Redirect URI cần khai báo trong Google Cloud: `<địa chỉ web>/login/google` (cả `http://localhost:5173/login/google` khi chạy local)
+
 ## 9. Bảo mật và phi chức năng
 
 - Mật khẩu băm BCrypt; JWT ký HS256 bằng `JWT_SECRET` (từ biến môi trường, tối thiểu 32 ký tự); CORS chỉ cho origin của FE
@@ -287,7 +297,7 @@ Mã trạng thái: 400 (validation), 401 (chưa đăng nhập/token sai), 404 (k
 - Tải nhanh trên mạng di động; service worker chỉ xử lý push, không cache gì (kể cả tài nguyên tĩnh)
 - Truy cập cơ bản: nhãn cho nút icon, tương phản đủ ở cả sáng và tối
 - Không tracking bên thứ ba
-- Cấu hình FE qua file `.env` (mẫu `fe/.env.example`; `fe/.env.local` bị git bỏ qua, không commit `.env.production`): `VITE_API_BASE_URL` (địa chỉ backend không kèm `/api`; chỉ `axiosClient` ghép thành `API_URL = <địa chỉ>/api`, service chỉ khai báo đường dẫn tài nguyên như `/auth/login`; trống hoặc giá trị lạ thì dùng `/api` cùng domain qua dev proxy) và `VITE_API_PROXY` (chỉ cho dev server, mặc định `http://localhost:8080`). Giá trị được ghi vào bản build nên đổi rồi phải build lại; không đặt bí mật vào biến `VITE_`. Gọi thẳng domain khác cần `CORS_ALLOWED_ORIGIN` của BE chứa domain của FE
+- Cấu hình FE qua file `.env` (mẫu `fe/.env.example`; `fe/.env.local` bị git bỏ qua, không commit `.env.production`): `VITE_API_BASE_URL` (địa chỉ backend không kèm `/api`; chỉ `axiosClient` ghép thành `API_URL = <địa chỉ>/api`, service chỉ khai báo đường dẫn tài nguyên như `/auth/login`; trống hoặc giá trị lạ thì dùng `/api` cùng domain qua dev proxy) và `VITE_GOOGLE_CLIENT_ID` (Client ID công khai của Google, trống thì ẩn nút đăng nhập Google) và `VITE_API_PROXY` (chỉ cho dev server, mặc định `http://localhost:8080`). Giá trị được ghi vào bản build nên đổi rồi phải build lại; không đặt bí mật vào biến `VITE_`. Gọi thẳng domain khác cần `CORS_ALLOWED_ORIGIN` của BE chứa domain của FE
 
 ## 10. Test case nghiệp vụ
 

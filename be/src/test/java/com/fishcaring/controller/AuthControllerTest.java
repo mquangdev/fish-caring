@@ -87,6 +87,16 @@ class AuthControllerTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    // ---- Google sign-in is off until a client id is set ----
+
+    @Test
+    void googleSignInIsNotFoundWithoutAClientId() throws Exception {
+        mvc.perform(post("/api/auth/google").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"x\",\"nonce\":\"y\"}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+    }
+
     // ---- register ----
 
     @Test

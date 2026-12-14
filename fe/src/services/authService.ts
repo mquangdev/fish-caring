@@ -1,6 +1,7 @@
 import { axiosClient } from "@/api/axiosClient";
 import type {
   AuthResponse,
+  GoogleLoginPayload,
   LoginPayload,
   RegisterPayload,
   UpdateProfilePayload,
@@ -24,6 +25,13 @@ export async function login(payload: LoginPayload): Promise<AuthResponse> {
     "/auth/login",
     payload,
   );
+  return data;
+}
+
+export async function loginWithGoogle(
+  payload: GoogleLoginPayload,
+): Promise<AuthResponse> {
+  const { data } = await axiosClient.post<AuthResponse>("/auth/google", payload);
   return data;
 }
 

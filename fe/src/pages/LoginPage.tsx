@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { AuthLayout } from '@/components/AuthLayout'
+import { GoogleLoginButton } from '@/components/GoogleLoginButton'
 import { FormField } from '@/components/FormField'
 import { Button } from '@/components/ui/button'
 import { validateEmail, validatePassword } from '@/lib/validation'
@@ -74,6 +75,7 @@ export default function LoginPage() {
         <Button type="submit" size="lg" disabled={submitting}>
           {submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
         </Button>
+        <GoogleLoginButton />
         <p className="text-center text-sm text-muted-foreground">
           Chưa có tài khoản?{' '}
           <Link to="/register" className="inline-block py-3 font-medium text-primary underline-offset-4 hover:underline">
