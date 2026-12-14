@@ -155,3 +155,38 @@
     letter-spacing: -0.01em;
   }
 }
+
+/* "Task done" celebration (components/CompletionBurst). Motion is replaced by a plain fade when the
+   device asks for reduced motion. */
+@keyframes celebrate-badge {
+  0% { transform: scale(0.3); opacity: 0; }
+  25% { transform: scale(1.12); opacity: 1; }
+  40% { transform: scale(1); }
+  80% { opacity: 1; }
+  100% { transform: scale(1); opacity: 0; }
+}
+
+@keyframes celebrate-ring {
+  0% { transform: scale(0.6); opacity: 0.7; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+
+@keyframes celebrate-dot {
+  0% { transform: rotate(var(--a)) translateY(-1.5rem) scale(0.4); opacity: 1; }
+  100% { transform: rotate(var(--a)) translateY(-5rem) scale(1); opacity: 0; }
+}
+
+@keyframes celebrate-fade {
+  0%, 70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.celebrate-badge { animation: celebrate-badge 1s ease-out forwards; }
+.celebrate-ring { animation: celebrate-ring 0.8s ease-out forwards; }
+.celebrate-dot { animation: celebrate-dot 0.8s ease-out forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .celebrate-badge { animation: celebrate-fade 1s linear forwards; }
+  .celebrate-ring,
+  .celebrate-dot { animation: none; opacity: 0; }
+}

@@ -3,12 +3,14 @@ import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { playChime, unlockAudio } from '@/lib/chime'
 import { mockApi, type MockReply } from '@/test/mockApi'
 import { LOGGED_IN, renderWithProviders } from '@/test/renderWithProviders'
 import type { TodayItem } from '@/types/api'
 import HomePage from './HomePage'
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('@/lib/chime', () => ({ playChime: vi.fn(), unlockAudio: vi.fn() }))
 
 function renderHome() {
   return renderWithProviders(
@@ -53,6 +55,9 @@ describe('HomePage', () => {
   beforeEach(() => {
     vi.mocked(toast.success).mockClear()
     vi.mocked(toast.error).mockClear()
+    vi.mocked(playChime).mockClear()
+    vi.mocked(unlockAudio).mockClear()
+    window.localStorage.clear()
     // 21/11/2026 10:00 Vietnam time
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-11-21T03:00:00Z'))
@@ -296,5 +301,69 @@ describe('HomePage', () => {
 
     expect(await screen.findByRole('region', { name: 'Đến giờ / Quá hạn' })).toBeInTheDocument()
     expect(screen.getByText('Quá hạn 1 phút')).toBeInTheDocument()
+  })
+
+  describe('celebrating a completed task', () => {
+    function completeFeed(reply: MockReply = { status: 200, data: { id: 3, nextDueAt: '2026-11-22T08:00:00' } }) {
+      mockApi({
+        'GET /today': { status: 200, data: { due: [FEED], upcoming: [] } },
+        'POST /tasks/3/complete': reply,
+      })
+      renderHome()
+    }
+
+    it('plays the sound and shows the tick when a task is completed', async () => {
+      completeFeed()
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Hoàn thành' }))
+
+      expect(await screen.findByTestId('completion-burst')).toBeInTheDocument()
+      expect(unlockAudio).toHaveBeenCalled()
+      expect(playChime).toHaveBeenCalledOnce()
+    })
+
+    it('stays silent but still shows the tick when the user turned the sound off', async () => {
+      window.localStorage.setItem('fish-caring:completion-sound', 'off')
+      completeFeed()
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Hoàn thành' }))
+
+      expect(await screen.findByTestId('completion-burst')).toBeInTheDocument()
+      expect(unlockAudio).not.toHaveBeenCalled()
+      expect(playChime).not.toHaveBeenCalled()
+    })
+
+    it('does not celebrate when completing fails', async () => {
+      completeFeed({ status: 500, data: { code: 'INTERNAL_ERROR' } })
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Hoàn thành' }))
+
+      await waitFor(() => expect(toast.error).toHaveBeenCalled())
+      expect(screen.queryByTestId('completion-burst')).not.toBeInTheDocument()
+      expect(playChime).not.toHaveBeenCalled()
+    })
+
+    it('does not celebrate when a task is only snoozed', async () => {
+      mockApi({
+        'GET /today': { status: 200, data: { due: [FEED], upcoming: [] } },
+        'POST /tasks/3/snooze': { status: 200, data: { id: 3, nextDueAt: '2026-11-22T08:00:00' } },
+      })
+      renderHome()
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Hoãn đến mai' }))
+
+      await waitFor(() => expect(toast.success).toHaveBeenCalled())
+      expect(screen.queryByTestId('completion-burst')).not.toBeInTheDocument()
+      expect(playChime).not.toHaveBeenCalled()
+    })
+
+    it('removes the tick after a moment', async () => {
+      completeFeed()
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Hoàn thành' }))
+      expect(await screen.findByTestId('completion-burst')).toBeInTheDocument()
+
+      await waitFor(() => expect(screen.queryByTestId('completion-burst')).not.toBeInTheDocument(), { timeout: 2500 })
+    })
   })
 })

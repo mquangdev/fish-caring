@@ -1,8 +1,9 @@
 import { AlarmClock, BellPlus, Fish, Plus, Sparkles } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useVietnamNow } from '@/hooks/useVietnamNow'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
+import { CompletionBurst } from '@/components/CompletionBurst'
 import { FishIllustration } from '@/components/FishIllustration'
 import { Logo } from '@/components/Logo'
 import { PushBanner } from '@/components/PushBanner'
@@ -10,8 +11,10 @@ import { TodayTaskCard } from '@/components/TodayTaskCard'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatDateTime, formatDayLabel } from '@/lib/format'
+import { playChime, unlockAudio } from '@/lib/chime'
 import { GENERIC_ERROR } from '@/lib/messages'
 import { vietnamNow } from '@/lib/schedule'
+import { isCompletionSoundOn } from '@/lib/soundPreference'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import { fetchUnreadCount } from '@/store/notificationsSlice'
 import { completeTask, fetchToday, snoozeTask } from '@/store/todaySlice'
@@ -24,6 +27,9 @@ export default function HomePage() {
   const { due, upcoming, status, error, actingId } = useAppSelector((state) => state.today)
 
   const now = useVietnamNow()
+  // counts completions; a new value restarts the celebration, null removes it
+  const [celebration, setCelebration] = useState<number | null>(null)
+  const endCelebration = useCallback(() => setCelebration(null), [])
 
   useEffect(() => {
     void dispatch(fetchToday())
@@ -40,8 +46,13 @@ export default function HomePage() {
   }, [reachedDue, now, status, dispatch])
 
   async function handleComplete(item: TodayItem) {
+    // audio may only start from a tap, so it is unlocked now and the "ting" plays once the server agrees
+    const withSound = isCompletionSoundOn()
+    if (withSound) unlockAudio()
     const result = await dispatch(completeTask(item.id))
     if (completeTask.fulfilled.match(result)) {
+      setCelebration((count) => (count ?? 0) + 1)
+      if (withSound) playChime()
       toast.success(`Đã hoàn thành “${item.title}”.`)
     } else {
       toast.error(result.payload?.message ?? GENERIC_ERROR)
@@ -181,6 +192,8 @@ export default function HomePage() {
           ) : null}
         </>
       )}
+
+      {celebration !== null ? <CompletionBurst key={celebration} onDone={endCelebration} /> : null}
 
       <div className="pointer-events-none fixed inset-x-0 bottom-20 z-30 mx-auto flex max-w-md justify-end px-4 md:max-w-2xl">
         <Button asChild size="lg" className="pointer-events-auto rounded-full shadow-lg">
