@@ -114,7 +114,8 @@ describe('HomePage', () => {
 
     const due = await screen.findByRole('region', { name: 'Đến giờ / Quá hạn' })
     expect(within(due).getAllByRole('button', { name: 'Hoàn thành' })).toHaveLength(2)
-    expect(within(due).getByText('Quá hạn')).toBeInTheDocument()
+    expect(within(due).getByText('Quá hạn 2 ngày')).toBeInTheDocument()
+    expect(within(due).getByText('Quá hạn 2 giờ')).toBeInTheDocument()
     expect(within(due).getByText('Việc chung')).toBeInTheDocument()
     expect(within(due).getByRole('link', { name: 'Bể thủy sinh' })).toHaveAttribute('href', '/tanks/7')
     expect(within(due).getByText('Thức ăn: Hạt 1mm')).toBeInTheDocument()
@@ -272,5 +273,28 @@ describe('HomePage', () => {
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Lịch này đang tắt nên không thể thực hiện.'))
     await waitFor(() => expect(api.calls.filter((c) => c.url === '/today')).toHaveLength(2))
+  })
+
+  it('shows how long is left before a task that is still to come', async () => {
+    mockApi({ 'GET /today': { status: 200, data: { due: [], upcoming: [LATER] } } })
+    renderHome()
+
+    expect(await screen.findByText('Còn 11 giờ 30 phút')).toBeInTheDocument()
+  })
+
+  it('moves a task to the due group by itself once its time has come', async () => {
+    const soon: TodayItem = { ...FEED, nextDueAt: '2026-11-21T10:01:00' }
+    const api = mockApi({ 'GET /today': { status: 200, data: { due: [], upcoming: [soon] } } })
+    renderHome()
+    expect(await screen.findByText('Còn 1 phút')).toBeInTheDocument()
+    expect(api.calls.filter((call) => call.url === '/today')).toHaveLength(1)
+
+    // two minutes later the server lists it as due
+    mockApi({ 'GET /today': { status: 200, data: { due: [soon], upcoming: [] } } })
+    vi.setSystemTime(new Date('2026-11-21T03:02:00Z'))
+    document.dispatchEvent(new Event('visibilitychange'))
+
+    expect(await screen.findByRole('region', { name: 'Đến giờ / Quá hạn' })).toBeInTheDocument()
+    expect(screen.getByText('Quá hạn 1 phút')).toBeInTheDocument()
   })
 })

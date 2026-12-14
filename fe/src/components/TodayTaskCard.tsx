@@ -1,5 +1,6 @@
 import { Check, Clock, MoonStar } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { CountdownBadge } from '@/components/CountdownBadge'
 import { TaskTypeIcon } from '@/components/TaskTypeIcon'
 import { Button } from '@/components/ui/button'
 import { formatDateTime } from '@/lib/format'
@@ -17,6 +18,8 @@ interface TodayTaskCardProps {
   primary?: boolean
   /** The buttons of this card are locked while a request for it is running. */
   acting?: boolean
+  /** Current Vietnam time, so the countdown follows a shared clock. Defaults to the time of rendering. */
+  now?: string
   onComplete?: (item: TodayItem) => void
   onSnooze?: (item: TodayItem) => void
 }
@@ -27,11 +30,13 @@ export function TodayTaskCard({
   withActions,
   primary = true,
   acting = false,
+  now,
   onComplete,
   onSnooze,
 }: TodayTaskCardProps) {
   const detail = describeDetail(item)
-  const overdue = item.nextDueAt.slice(0, 10) < vietnamNow().slice(0, 10)
+  const current = now ?? vietnamNow()
+  const overdue = item.nextDueAt.slice(0, 10) < current.slice(0, 10)
 
   return (
     <li
@@ -43,15 +48,18 @@ export function TodayTaskCard({
       <div className="flex items-start gap-3">
         <TaskTypeIcon type={item.type} />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
-            {item.tankId !== null && item.tankName ? (
-              <Link to={`/tanks/${item.tankId}`} className="min-w-0 truncate underline-offset-4 hover:underline">
-                {item.tankName}
-              </Link>
-            ) : (
-              <span>Việc chung</span>
-            )}
-            <span className="shrink-0">{TASK_TYPE_LABELS[item.type]}</span>
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex min-w-0 flex-col text-sm text-muted-foreground">
+              {item.tankId !== null && item.tankName ? (
+                <Link to={`/tanks/${item.tankId}`} className="truncate underline-offset-4 hover:underline">
+                  {item.tankName}
+                </Link>
+              ) : (
+                <span>Việc chung</span>
+              )}
+              <span>{TASK_TYPE_LABELS[item.type]}</span>
+            </div>
+            <CountdownBadge dueAt={item.nextDueAt} now={current} />
           </div>
           <p className="text-lg leading-snug font-semibold">{item.title}</p>
           {detail ? <p className="text-sm">{detail}</p> : null}
@@ -59,11 +67,6 @@ export function TodayTaskCard({
           <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             <Clock className="size-4" aria-hidden="true" />
             <span>Hẹn: {formatDateTime(item.nextDueAt)}</span>
-            {overdue ? (
-              <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive">
-                Quá hạn
-              </span>
-            ) : null}
           </p>
         </div>
       </div>

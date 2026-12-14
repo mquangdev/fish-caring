@@ -58,13 +58,28 @@ describe('TodayTaskCard', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 
-  it('marks a task of an earlier day as overdue with text, but not one of today', () => {
-    const { unmount } = renderCard({ item: { ...ITEM, nextDueAt: '2026-11-19T08:00:00' } })
-    expect(screen.getByText('Quá hạn')).toBeInTheDocument()
-    unmount()
+  it('says how long ago a task of an earlier day was due', () => {
+    renderCard({ item: { ...ITEM, nextDueAt: '2026-11-19T08:00:00' } })
 
+    expect(screen.getByText('Quá hạn 2 ngày')).toBeInTheDocument()
+  })
+
+  it('says how many minutes overdue a task of today is', () => {
+    // due 19:00, now 20:00
     renderCard()
-    expect(screen.queryByText('Quá hạn')).not.toBeInTheDocument()
+    expect(screen.getByText('Quá hạn 1 giờ')).toBeInTheDocument()
+  })
+
+  it('counts down to a task that is still to come', () => {
+    renderCard({ item: { ...ITEM, nextDueAt: '2026-11-21T20:25:00' }, withActions: false })
+
+    expect(screen.getByText('Còn 25 phút')).toBeInTheDocument()
+  })
+
+  it('follows the clock it is given instead of the time of rendering', () => {
+    renderCard({ item: { ...ITEM, nextDueAt: '2026-11-21T20:25:00' }, now: '2026-11-21T20:10:00' })
+
+    expect(screen.getByText('Còn 15 phút')).toBeInTheDocument()
   })
 
   it('has the two buttons only when asked to', async () => {
