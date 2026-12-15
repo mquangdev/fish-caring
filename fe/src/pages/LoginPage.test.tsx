@@ -27,6 +27,12 @@ async function fillAndSubmit(email: string, password: string) {
 }
 
 describe('LoginPage', () => {
+  it('links to the forgot password screen', () => {
+    renderLogin()
+
+    expect(screen.getByRole('link', { name: 'Quên mật khẩu?' })).toHaveAttribute('href', '/forgot-password')
+  })
+
   it('shows Vietnamese validation errors and does not call the API', async () => {
     const api = mockApi({})
     renderLogin()

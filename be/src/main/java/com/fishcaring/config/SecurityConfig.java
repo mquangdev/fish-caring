@@ -22,9 +22,13 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import tools.jackson.databind.ObjectMapper;
 
-/** Stateless security: Bearer JWT (HS256) for every route except register, login and health. */
+/** Stateless security: Bearer JWT (HS256) for every route except the public auth routes and health. */
 @Configuration
 public class SecurityConfig {
+
+    /** Routes anyone may call without a token. */
+    private static final String[] PUBLIC_POST_PATHS = {
+            "/api/auth/register", "/api/auth/login", "/api/auth/forgot-password", "/api/auth/reset-password"};
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
@@ -53,22 +57,22 @@ public class SecurityConfig {
                         .jwt(Customizer.withDefaults()))
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, PUBLIC_POST_PATHS).permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .anyRequest().authenticated());
         return http.build();
     }
 
     /**
-     * Register and login are public, so an old or expired token a client still sends must not make
-     * them fail with 401: the Authorization header is ignored on those two routes.
+     * These routes are public, so an old or expired token a client still sends must not make
+     * them fail with 401: the Authorization header is ignored on them.
      */
     private static BearerTokenResolver publicRoutesIgnoreTokens() {
         DefaultBearerTokenResolver delegate = new DefaultBearerTokenResolver();
         return request -> {
             String path = request.getRequestURI();
             boolean publicRoute = HttpMethod.POST.matches(request.getMethod())
-                    && ("/api/auth/register".equals(path) || "/api/auth/login".equals(path));
+                    && Arrays.asList(PUBLIC_POST_PATHS).contains(path);
             return publicRoute ? null : delegate.resolve(request);
         };
     }

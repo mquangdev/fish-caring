@@ -8,7 +8,8 @@ import org.junit.jupiter.api.Test;
 class FlywayMigrationTest extends RepositoryTestSupport {
 
     private static final List<String> TABLES = List.of(
-            "users", "tanks", "tank_fish", "care_tasks", "care_logs", "notifications", "push_subscriptions");
+            "users", "tanks", "tank_fish", "care_tasks", "care_logs", "notifications", "push_subscriptions",
+            "password_reset_tokens");
 
     @Test
     void everyTableExistsAndHasCreatedAtAndUpdatedAt() {

@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { getStoredToken, storeToken } from '@/lib/tokenStorage'
 import { mockApi, mockNetworkDown } from '@/test/mockApi'
 import authReducer, {
+  forgotPassword,
   login,
   register,
+  resetPassword,
   restoreSession,
   signOut,
   updateDisplayName,
@@ -59,6 +61,52 @@ describe('authSlice', () => {
     await store.dispatch(login({ email: 'a@example.com', password: 'secret-pass' }))
 
     expect(store.getState().auth.error).toBe('Không kết nối được máy chủ. Vui lòng thử lại.')
+  })
+
+  it('forgotPassword succeeds without signing anyone in', async () => {
+    const api = mockApi({ 'POST /auth/forgot-password': { status: 204 } })
+    const store = makeStore()
+
+    await store.dispatch(forgotPassword('a@example.com'))
+
+    const state = store.getState().auth
+    expect(state.status).toBe('succeeded')
+    expect(state.token).toBeNull()
+    expect(JSON.parse(api.calls[0].data as string)).toEqual({ email: 'a@example.com' })
+  })
+
+  it('forgotPassword reports an unreachable server', async () => {
+    mockNetworkDown()
+    const store = makeStore()
+
+    await store.dispatch(forgotPassword('a@example.com'))
+
+    expect(store.getState().auth.status).toBe('failed')
+    expect(store.getState().auth.error).toBe('Không kết nối được máy chủ. Vui lòng thử lại.')
+  })
+
+  it('resetPassword sends the token and the new password and leaves the user signed out', async () => {
+    const api = mockApi({ 'POST /auth/reset-password': { status: 204 } })
+    const store = makeStore()
+
+    await store.dispatch(resetPassword({ token: 'abc', password: 'brand-new-pass' }))
+
+    const state = store.getState().auth
+    expect(state.status).toBe('succeeded')
+    expect(state.token).toBeNull()
+    expect(JSON.parse(api.calls[0].data as string)).toEqual({ token: 'abc', password: 'brand-new-pass' })
+  })
+
+  it('resetPassword with a dead link says so in Vietnamese', async () => {
+    mockApi({ 'POST /auth/reset-password': { status: 400, data: { code: 'INVALID_RESET_TOKEN' } } })
+    const store = makeStore()
+
+    await store.dispatch(resetPassword({ token: 'abc', password: 'brand-new-pass' }))
+
+    expect(store.getState().auth.status).toBe('failed')
+    expect(store.getState().auth.error).toBe(
+      'Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Hãy yêu cầu liên kết mới.',
+    )
   })
 
   it('register success signs the user in', async () => {

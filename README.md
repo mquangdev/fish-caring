@@ -80,6 +80,21 @@ Test backend: `cd be; .\mvnw verify` (chạy trên H2, không cần MySQL).
 
 **CI** (`.github/workflows/ci.yml`) chạy trên mỗi pull request và khi push vào `main`, gồm hai job: `frontend` (lint, typecheck, test, build) và `backend` (`mvnw verify` trên H2). Không cần secret.
 
+5. (Không bắt buộc) Bật email "Quên mật khẩu": app gửi liên kết đặt lại mật khẩu qua Mailjet (gói miễn phí 6.000 email mỗi tháng, tối đa 200 mỗi ngày). Không đặt thì backend vẫn chạy, chỉ là chức năng này không gửi được email.
+
+   1. Tạo tài khoản tại mailjet.com (gói Free), vào Sender domains & addresses, thêm và xác minh một **địa chỉ email gửi** (Mailjet gửi thư xác nhận tới địa chỉ đó).
+   2. Vào Account settings, REST API, lấy **API Key** và **Secret Key**.
+   3. Đặt các biến môi trường trước khi chạy backend (đặt cả bốn hoặc không biến nào, thiếu một thì backend không khởi động):
+
+   ```powershell
+   $env:MAILJET_API_KEY = "<API key>"
+   $env:MAILJET_SECRET_KEY = "<Secret key>"
+   $env:MAIL_SENDER_EMAIL = "<địa chỉ email gửi đã xác minh>"
+   $env:APP_URL = "http://localhost:5173"
+   ```
+
+   `APP_URL` là địa chỉ web mà liên kết trong email dẫn tới. API key không được đưa vào git.
+
 **Triển khai (Vercel + Railway).** Vercel chỉ host frontend; backend Spring Boot cần chạy liên tục (bộ lập lịch thông báo chạy mỗi phút), nên không dùng gói "ngủ khi không có truy cập". Chi phí ước tính: Vercel Hobby miễn phí, Railway Hobby khoảng 5 USD/tháng (gồm cả MySQL); xem lại trang giá trước khi nâng cấp. Không cần mua tên miền: `*.vercel.app` và `*.up.railway.app` đã có HTTPS.
 
 1. **Sinh khoá bí mật** (chạy trên máy bạn, không commit):
@@ -96,6 +111,7 @@ Test backend: `cd be; .\mvnw verify` (chạy trên H2, không cần MySQL).
    | `JWT_SECRET` | chuỗi ngẫu nhiên từ 32 ký tự, giữ cố định |
    | `CORS_ALLOWED_ORIGIN` | `https://<app>.vercel.app` (địa chỉ Production của Vercel, không có dấu `/` ở cuối) |
    | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | khoá ở bước 1, `mailto:email-của-bạn` |
+   | `MAILJET_API_KEY`, `MAILJET_SECRET_KEY`, `MAIL_SENDER_EMAIL`, `APP_URL` | (cho "Quên mật khẩu") API key và Secret key Mailjet, email gửi đã xác minh trên Mailjet, `https://<app>.vercel.app`. Bỏ trống cả bốn thì không gửi được email |
 
    Flyway tự tạo bảng ở lần chạy đầu. Railway tự đặt `PORT`, backend đã đọc biến này. Không đặt `VITE_*` hay bí mật nào khác vào repo.
 4. **Vercel:** project đã có, kiểm tra **Root Directory** là `fe`, rồi ở Settings, Environment Variables đặt `VITE_API_BASE_URL=https://<domain-railway>` (không kèm `/api`, không có dấu `/` ở cuối) cho môi trường Production, rồi Redeploy. `fe/vercel.json` đã lo việc mở thẳng các đường dẫn như `/tanks` và không cache `sw.js`.

@@ -3,6 +3,7 @@ import type {
   AuthResponse,
   LoginPayload,
   RegisterPayload,
+  ResetPasswordPayload,
   UpdateProfilePayload,
   User,
 } from "@/types/api";
@@ -25,6 +26,17 @@ export async function login(payload: LoginPayload): Promise<AuthResponse> {
     payload,
   );
   return data;
+}
+
+/** Asks for a reset link by email. The server answers the same for every address. */
+export async function forgotPassword(email: string): Promise<void> {
+  await axiosClient.post("/auth/forgot-password", { email });
+}
+
+export async function resetPassword(
+  payload: ResetPasswordPayload,
+): Promise<void> {
+  await axiosClient.post("/auth/reset-password", payload);
 }
 
 /** Swaps the current (still valid) token for a fresh one. */

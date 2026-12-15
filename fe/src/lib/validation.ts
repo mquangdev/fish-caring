@@ -31,6 +31,12 @@ export function validatePassword(value: string, forLogin = false): string | null
   return null
 }
 
+/** The "type it again" field: must be filled in and equal to the password. */
+export function validatePasswordConfirm(password: string, confirm: string): string | null {
+  if (!confirm) return 'Vui lòng nhập lại mật khẩu.'
+  return confirm === password ? null : 'Mật khẩu nhập lại chưa khớp.'
+}
+
 export function validateDisplayName(value: string): string | null {
   const name = value.trim()
   if (!name) return 'Vui lòng nhập tên hiển thị.'

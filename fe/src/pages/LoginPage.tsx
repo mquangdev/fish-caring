@@ -71,6 +71,14 @@ export default function LoginPage() {
           onChange={(e) => setPassword(e.target.value)}
           error={errors.password}
         />
+        <div className="-mt-2 text-right">
+          <Link
+            to="/forgot-password"
+            className="inline-block py-3 text-sm font-medium text-primary underline-offset-4 hover:underline"
+          >
+            Quên mật khẩu?
+          </Link>
+        </div>
         <Button type="submit" size="lg" disabled={submitting}>
           {submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
         </Button>

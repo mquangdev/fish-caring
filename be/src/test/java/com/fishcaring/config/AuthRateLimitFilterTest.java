@@ -60,4 +60,14 @@ class AuthRateLimitFilterTest {
             assertThat(call("POST", "/api/tanks", "1.1.1.1").getStatus()).isEqualTo(200);
         }
     }
+
+    @Test
+    void limitsThePasswordResetRoutesToo() throws Exception {
+        for (String path : new String[] {"/api/auth/forgot-password", "/api/auth/reset-password"}) {
+            for (int i = 0; i < 3; i++) {
+                assertThat(call("POST", path, "3.3.3.3").getStatus()).isEqualTo(200);
+            }
+            assertThat(call("POST", path, "3.3.3.3").getStatus()).isEqualTo(429);
+        }
+    }
 }

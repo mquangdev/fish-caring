@@ -7,9 +7,19 @@ import {
   validateFishRow,
   validateNote,
   validatePassword,
+  validatePasswordConfirm,
   validateTankName,
   validateVolume,
 } from './validation'
+
+describe('validatePasswordConfirm', () => {
+  it('needs a value that equals the password', () => {
+    expect(validatePasswordConfirm('secret-pass', '')).toBe('Vui lòng nhập lại mật khẩu.')
+    expect(validatePasswordConfirm('secret-pass', 'secret-pasz')).toBe('Mật khẩu nhập lại chưa khớp.')
+    expect(validatePasswordConfirm('secret-pass', 'Secret-pass')).toBe('Mật khẩu nhập lại chưa khớp.')
+    expect(validatePasswordConfirm('secret-pass', 'secret-pass')).toBeNull()
+  })
+})
 
 describe('validation', () => {
   it('email: required and well formed', () => {

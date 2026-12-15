@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.LongSupplier;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -18,7 +19,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * Basic brute-force protection: at most {@code maxAttempts} calls to register or login per client
+ * Basic brute-force protection: at most {@code maxAttempts} calls to register, login or the password reset routes per client
  * address and route within a fixed window; the next call gets 429 until the window ends. Counters live
  * in memory (one app instance), so a restart clears them. Not a Spring bean on purpose: the security
  * chain adds it once, a bean would also be registered as a second servlet filter.
@@ -26,6 +27,8 @@ import tools.jackson.databind.ObjectMapper;
 public class AuthRateLimitFilter extends OncePerRequestFilter {
 
     private static final int MAX_TRACKED_KEYS = 50_000;
+    private static final Set<String> RATE_LIMITED_PATHS = Set.of("/api/auth/login", "/api/auth/register",
+            "/api/auth/forgot-password", "/api/auth/reset-password");
 
     private final ObjectMapper objectMapper;
     private final int maxAttempts;
@@ -44,7 +47,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();
-        boolean authRoute = "/api/auth/login".equals(path) || "/api/auth/register".equals(path);
+        boolean authRoute = RATE_LIMITED_PATHS.contains(path);
         return !(authRoute && HttpMethod.POST.matches(request.getMethod()));
     }
 

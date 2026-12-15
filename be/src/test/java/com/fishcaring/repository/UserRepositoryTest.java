@@ -45,6 +45,25 @@ class UserRepositoryTest extends RepositoryTestSupport {
     }
 
     @Test
+    void updatePasswordHashChangesHashAndUpdatedAtOnly() {
+        long id = users.insert("a@example.com", "old-hash", "Alice", NOW);
+        LocalDateTime later = NOW.plusHours(2);
+
+        assertThat(users.updatePasswordHash(id, "new-hash", later)).isTrue();
+
+        UserEntity user = users.findById(id).orElseThrow();
+        assertThat(user.getPasswordHash()).isEqualTo("new-hash");
+        assertThat(user.getDisplayName()).isEqualTo("Alice");
+        assertThat(user.getCreatedAt()).isEqualTo(NOW);
+        assertThat(user.getUpdatedAt()).isEqualTo(later);
+    }
+
+    @Test
+    void updatePasswordHashOfUnknownUserReturnsFalse() {
+        assertThat(users.updatePasswordHash(999_999L, "new-hash", NOW)).isFalse();
+    }
+
+    @Test
     void duplicateEmailIsRejected() {
         users.insert("a@example.com", "hash", "Alice", NOW);
 
