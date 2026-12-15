@@ -20,6 +20,15 @@ if (typeof window.matchMedia !== 'function') {
   })
 }
 
+// jsdom has no ResizeObserver (Radix Switch measures its thumb with it).
+if (typeof window.ResizeObserver !== 'function') {
+  window.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+}
+
 afterEach(() => {
   cleanup()
   resetApi()
