@@ -54,6 +54,7 @@ class CascadeDeleteTest extends RepositoryTestSupport {
     void deletingAUserRemovesEverythingTheyOwn() {
         givenFullTankWithEverything();
         pushSubscriptions.insert(userId, "https://push.example/1", "key", "auth", "UA", NOW);
+        resetTokens.insert(userId, "a".repeat(64), NOW.plusMinutes(30), NOW);
 
         jdbc.sql("DELETE FROM users WHERE id = :id").param("id", userId).update();
 
@@ -64,5 +65,6 @@ class CascadeDeleteTest extends RepositoryTestSupport {
         assertThat(count("care_logs")).isZero();
         assertThat(count("notifications")).isZero();
         assertThat(count("push_subscriptions")).isZero();
+        assertThat(count("password_reset_tokens")).isZero();
     }
 }

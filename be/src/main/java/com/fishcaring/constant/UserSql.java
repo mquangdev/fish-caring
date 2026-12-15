@@ -35,4 +35,10 @@ public final class UserSql {
             SET display_name = :displayName, updated_at = :now
             WHERE id = :id
             """;
+
+    public static final String UPDATE_PASSWORD_HASH = """
+            UPDATE users
+            SET password_hash = :passwordHash, updated_at = :now
+            WHERE id = :id
+            """;
 }

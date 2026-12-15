@@ -22,6 +22,11 @@ export interface LoginPayload {
   password: string
 }
 
+export interface ResetPasswordPayload {
+  token: string
+  password: string
+}
+
 export interface UpdateProfilePayload {
   displayName: string
 }

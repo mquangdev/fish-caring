@@ -2,10 +2,14 @@ import { ApiError, NETWORK_ERROR } from '@/api/axiosClient'
 
 /** All user-facing error text (Vietnamese) lives here. The API sends English messages and codes. */
 
+/** Shown when a reset link is unknown, used or expired; the reset screen offers a new link next to it. */
+export const RESET_LINK_INVALID = 'Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Hãy yêu cầu liên kết mới.'
+
 const BY_CODE: Record<string, string> = {
   [NETWORK_ERROR]: 'Không kết nối được máy chủ. Vui lòng thử lại.',
   INVALID_CREDENTIALS: 'Email hoặc mật khẩu không đúng.',
   UNAUTHORIZED: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+  INVALID_RESET_TOKEN: RESET_LINK_INVALID,
   VALIDATION_ERROR: 'Thông tin chưa hợp lệ. Vui lòng kiểm tra lại.',
   BAD_REQUEST: 'Yêu cầu không hợp lệ. Vui lòng thử lại.',
   NOT_FOUND: 'Không tìm thấy dữ liệu.',

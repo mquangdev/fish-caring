@@ -3,7 +3,7 @@ import { errorMessage } from '@/lib/messages'
 import { shouldRefreshToken } from '@/lib/tokenExpiry'
 import { clearStoredToken, getStoredToken, storeToken } from '@/lib/tokenStorage'
 import * as authService from '@/services/authService'
-import type { LoginPayload, RegisterPayload, User } from '@/types/api'
+import type { LoginPayload, RegisterPayload, ResetPasswordPayload, User } from '@/types/api'
 import { toFailure, type Failure, type RequestStatus } from './failure'
 
 export type { RequestStatus }
@@ -62,6 +62,28 @@ export const register = createAsyncThunk<
     return rejectWithValue(toFailure(error, REGISTER_OVERRIDES))
   }
 })
+
+export const forgotPassword = createAsyncThunk<void, string, { rejectValue: AuthFailure }>(
+  'auth/forgotPassword',
+  async (email, { rejectWithValue }) => {
+    try {
+      await authService.forgotPassword(email)
+    } catch (error) {
+      return rejectWithValue(toFailure(error))
+    }
+  },
+)
+
+export const resetPassword = createAsyncThunk<void, ResetPasswordPayload, { rejectValue: AuthFailure }>(
+  'auth/resetPassword',
+  async (payload, { rejectWithValue }) => {
+    try {
+      await authService.resetPassword(payload)
+    } catch (error) {
+      return rejectWithValue(toFailure(error))
+    }
+  },
+)
 
 /** After a reload: ask the server who the stored token belongs to. */
 export const restoreSession = createAsyncThunk<User, void, { rejectValue: AuthFailure }>(
@@ -151,6 +173,18 @@ const authSlice = createSlice({
       .addCase(register.pending, pending)
       .addCase(register.fulfilled, authenticated)
       .addCase(register.rejected, failed)
+
+      // asking for a link or choosing a new password does not sign anyone in
+      .addCase(forgotPassword.pending, pending)
+      .addCase(forgotPassword.fulfilled, (state) => {
+        state.status = 'succeeded'
+      })
+      .addCase(forgotPassword.rejected, failed)
+      .addCase(resetPassword.pending, pending)
+      .addCase(resetPassword.fulfilled, (state) => {
+        state.status = 'succeeded'
+      })
+      .addCase(resetPassword.rejected, failed)
 
       .addCase(restoreSession.fulfilled, (state, action) => {
         state.user = action.payload

@@ -18,7 +18,7 @@ Người nuôi cá, chơi thủy sinh tại nhà, dùng điện thoại là chí
 
 **Trong MVP:** đăng ký/đăng nhập, quản lý bể, quản lý lịch chăm của từng bể, trang "Hôm nay", hoàn thành/tạm hoãn việc, lịch sử chăm bể, thông báo trong app, thông báo đẩy (Web Push) qua PWA.
 
-**Ngoài MVP (làm sau, khi thật sự cần):** quên mật khẩu / xác thực email, đăng nhập Google, ảnh bể, ghi thông số nước (pH, NH3, nhiệt độ), chia sẻ bể giữa nhiều người, email/Zalo/Telegram, app native (Capacitor), đa ngôn ngữ, thống kê/biểu đồ, thư viện loài cá, hoãn với thời gian tuỳ chọn, nhắc nhắc lại nhiều lần trong ngày.
+**Ngoài MVP (làm sau, khi thật sự cần):** xác thực email, đăng nhập Google, ảnh bể, ghi thông số nước (pH, NH3, nhiệt độ), chia sẻ bể giữa nhiều người, email/Zalo/Telegram, app native (Capacitor), đa ngôn ngữ, thống kê/biểu đồ, thư viện loài cá, hoãn với thời gian tuỳ chọn, nhắc nhắc lại nhiều lần trong ngày.
 
 ## 4. Nghiệp vụ cốt lõi
 
@@ -85,14 +85,15 @@ Toàn hệ thống dùng một múi giờ duy nhất là giờ Việt Nam (`Asia
 
 ### 5.0 Routes (FE)
 
-`/login`, `/register`, `/` (Hôm nay), `/tanks` (danh sách bể), `/tanks/new`, `/tanks/:id` (chi tiết bể), `/tanks/:id/edit`, `/tanks/:id/tasks/new` (thêm lịch vào bể), `/tasks/new` (thêm lịch không gắn bể), `/tasks/:taskId/edit` (sửa lịch, kể cả đổi bể), `/tasks/:taskId/copy` (sao chép lịch sang bể khác: mở form điền sẵn, chỉ tạo lịch mới khi bấm "Lưu bản sao"), `/notifications`, `/settings`. Các route ngoài `/login` và `/register` cần đăng nhập. Có trang 404 tiếng Việt.
+`/login`, `/register`, `/forgot-password` (nhập email để nhận liên kết đặt lại mật khẩu), `/reset-password?token=...` (đặt mật khẩu mới), `/` (Hôm nay), `/tanks` (danh sách bể), `/tanks/new`, `/tanks/:id` (chi tiết bể), `/tanks/:id/edit`, `/tanks/:id/tasks/new` (thêm lịch vào bể), `/tasks/new` (thêm lịch không gắn bể), `/tasks/:taskId/edit` (sửa lịch, kể cả đổi bể), `/tasks/:taskId/copy` (sao chép lịch sang bể khác: mở form điền sẵn, chỉ tạo lịch mới khi bấm "Lưu bản sao"), `/notifications`, `/settings`. Bốn route đầu (`/login`, `/register`, `/forgot-password`, `/reset-password`) không cần đăng nhập, các route còn lại cần. Có trang 404 tiếng Việt.
 
 Điều hướng dưới đáy màn hình (mobile): Hôm nay, Bể của tôi, Thông báo (có chấm số chưa đọc), Cài đặt.
 
 ### 5.1 Đăng ký / Đăng nhập
-- Đăng ký: tên hiển thị, email, mật khẩu (tối thiểu 8 ký tự). Thành công thì đăng nhập luôn
+- Đăng ký: tên hiển thị, email, mật khẩu (tối thiểu 8 ký tự) và ô **Nhập lại mật khẩu** (phải khớp, kiểm tra ở FE; API không nhận trường này). Thành công thì đăng nhập luôn
 - Đăng nhập: email + mật khẩu; báo lỗi chung "Email hoặc mật khẩu không đúng" (không tiết lộ email có tồn tại). API trả `401` với `code = INVALID_CREDENTIALS` cho cả email lạ lẫn sai mật khẩu
 - Email được chuẩn hoá (cắt khoảng trắng, chữ thường); mật khẩu 8 đến 72 ký tự; tên hiển thị 1 đến 100 ký tự
+- Quên mật khẩu: link "Quên mật khẩu?" ở màn đăng nhập mở `/forgot-password`. Người dùng nhập email, màn hình luôn báo "Nếu email này đã đăng ký, bạn sẽ nhận được email…" dù email có tài khoản hay không. Email chứa liên kết `<APP_URL>/reset-password?token=...`; mở liên kết thì nhập mật khẩu mới (8 đến 72 ký tự) và nhập lại, xong chuyển về màn đăng nhập kèm thông báo. Liên kết dùng được một lần và hết hạn sau 30 phút (hằng số); xin liên kết mới thì liên kết cũ mất hiệu lực; đổi mật khẩu xong mọi liên kết còn lại của tài khoản đó bị huỷ. Liên kết hỏng, đã dùng hoặc hết hạn: báo lỗi kèm nút "Yêu cầu liên kết mới". Đổi mật khẩu **không** đăng xuất các thiết bị đang đăng nhập (JWT không có trạng thái phía server; token tự hết hạn)
 - Thông điệp API bằng tiếng Anh kèm `code`; FE hiển thị tiếng Việt theo `code`
 - Đăng xuất ở trang Cài đặt
 
@@ -181,6 +182,10 @@ notifications
 push_subscriptions
   id, user_id (FK), endpoint (unique), p256dh, auth, user_agent
 
+password_reset_tokens
+  id, user_id (FK, cascade), token_hash (CHAR(64), unique: SHA-256 dạng hex của mã trong liên kết; không lưu mã gốc), expires_at
+  index (user_id), index (expires_at)
+
 feedbacks
   id, user_id (FK, nullable, SET NULL khi xoá tài khoản), message (tối đa 2000 ký tự), created_at, updated_at
   index (created_at)
@@ -211,6 +216,8 @@ Xác thực: header `Authorization: Bearer <JWT>` (HS256, claim `sub` = id user)
 ```
 POST   /api/auth/register          { email, password, displayName } -> { token, user }
 POST   /api/auth/login             { email, password } -> { token, user }
+POST   /api/auth/forgot-password   { email } -> 204: luôn trả 204 (email lạ, email có tài khoản, gửi quá sớm hay chưa cấu hình email đều giống nhau) để không dò được email nào đã đăng ký. Chỉ khi email có tài khoản mới tạo mã và gửi email; hai yêu cầu của cùng một tài khoản cách nhau dưới 1 phút thì yêu cầu sau bị bỏ qua. Email gửi ngầm sau khi ghi DB xong, gửi lỗi chỉ được ghi log (không ghi liên kết)
+POST   /api/auth/reset-password    { token, password } -> 204: đổi mật khẩu cho chủ của mã; mã sai/đã dùng/hết hạn: 400 với `code = INVALID_RESET_TOKEN`; mật khẩu không hợp lệ: 400 `VALIDATION_ERROR` (mã chưa bị tiêu)
 POST   /api/auth/refresh           (cần token còn hạn) -> { token, user }: đổi token hiện tại lấy token mới cùng hạn `JWT_EXPIRES_DAYS`; token hết hạn hoặc sai: 401
 GET    /api/me                     -> user
 PATCH  /api/me                     { displayName? } -> user
@@ -275,10 +282,12 @@ DELETE /api/push/subscribe         { endpoint }
 POST   /api/feedback               { message } -> 201 không có nội dung (message không rỗng sau khi bỏ khoảng trắng đầu cuối, tối đa 2000 ký tự; lỗi theo khoá `message`); chỉ ghi, không có API đọc lại
 ```
 
-Mã trạng thái: 400 (validation), 401 (chưa đăng nhập/token sai), 404 (không thấy hoặc không thuộc user), 409 (email đã tồn tại), 429 (thử đăng nhập/đăng ký quá nhiều lần).
+Mã trạng thái: 400 (validation), 401 (chưa đăng nhập/token sai), 404 (không thấy hoặc không thuộc user), 409 (email đã tồn tại), 429 (thử đăng nhập/đăng ký/quên mật khẩu quá nhiều lần).
 
 ## 9. Bảo mật và phi chức năng
 
+- Gửi email đặt lại mật khẩu qua API Send v3.1 của Mailjet (HTTP, JDK `HttpClient`, không thêm thư viện; không dùng SMTP vì Railway chặn cổng SMTP ở gói thấp). Cấu hình bằng biến môi trường `MAILJET_API_KEY`, `MAILJET_SECRET_KEY`, `MAIL_SENDER_EMAIL` (địa chỉ gửi đã xác minh trên Mailjet), `APP_URL` (địa chỉ công khai của web, dùng dựng liên kết, ví dụ `https://fish-caring.vercel.app`) và tuỳ chọn `MAIL_SENDER_NAME` (mặc định "Fish Caring"). Đặt cả bốn biến bắt buộc hoặc không biến nào: không đặt thì app vẫn chạy nhưng không gửi email (log cảnh báo), đặt thiếu thì app không khởi động. Khoá API không được đưa vào git hay log
+- Mã đặt lại mật khẩu: 32 byte ngẫu nhiên (`SecureRandom`, base64url), chỉ lưu SHA-256 của mã; hai route `forgot-password` và `reset-password` tính chung giới hạn thử lại theo IP như đăng nhập/đăng ký (mục trên)
 - Mật khẩu băm BCrypt; JWT ký HS256 bằng `JWT_SECRET` (từ biến môi trường, tối thiểu 32 ký tự); CORS chỉ cho origin của FE
 - Mọi truy vấn dữ liệu luôn lọc theo user đang đăng nhập
 - Không ghi log mật khẩu, token, khoá push, endpoint push
@@ -315,6 +324,9 @@ Service/controller:
 19. Mã hoá push khớp **từng byte với vector mẫu RFC 8291**; token VAPID là ES256 với `aud` là origin của push service, `exp` không quá 24 giờ và chữ ký xác minh được bằng khoá công khai
 20. Push gửi tới mọi thiết bị của đúng người nhận thông báo (không gửi người khác), chỉ cho thông báo mới tạo (chạy lại không gửi trùng); `404`/`410` xoá đúng subscription; lỗi một thiết bị không chặn thiết bị khác; chưa cấu hình VAPID thì không gửi
 21. Đăng ký push: ghi đè cùng endpoint, chuyển sang người dùng mới, từ chối endpoint `http`/IP/nội bộ (SSRF) và khoá sai độ dài; user B không xoá được thiết bị của user A
+23. Quên mật khẩu: email lạ và email có tài khoản đều nhận `204` y hệt nhau; chỉ email có tài khoản mới có dòng trong `password_reset_tokens` (chỉ lưu hash) và email gửi đi; yêu cầu thứ hai trong 1 phút bị bỏ qua; liên kết mới thay liên kết cũ
+24. Đặt lại mật khẩu: liên kết hợp lệ đổi được mật khẩu (đăng nhập bằng mật khẩu mới được, mật khẩu cũ thì không) và chỉ dùng được một lần; liên kết hết hạn, lạ hoặc đã dùng trả `400 INVALID_RESET_TOKEN`; mật khẩu quá ngắn trả 400 mà không tiêu mã; liên kết của A không đổi được mật khẩu của B; xoá user thì xoá mã của họ
+25. Ô "Nhập lại mật khẩu" ở màn đăng ký và đặt lại mật khẩu: bỏ trống hoặc không khớp thì báo lỗi ngay cạnh ô và không gọi API
 22. Giờ nhắc chọn bằng khung hai cột cuộn (giờ 00 đến 23, phút bước 5, thêm phút lẻ nếu lịch cũ có), chỉ áp dụng khi bấm "Xong" (bấm "Huỷ" giữ giờ cũ), chọn được bằng chạm và phím mũi tên, gửi lên server đúng `HH:mm`; không dùng ô giờ của trình duyệt (không AM/PM)
 
 ## 11. Milestone MVP1 (nhánh `feature/mvp1`)
@@ -382,9 +394,9 @@ Triển khai: FE trên Vercel (thư mục gốc `fe`, `fe/vercel.json`), gọi t
 - **Kiến trúc:** monolith Spring Boot + MySQL; FE React tách riêng trong `fe/`, giao tiếp qua REST
 - **Truy cập DB:** không dùng JPA; dùng Spring `JdbcClient` với SQL viết tay, khoá chính `BIGINT AUTO_INCREMENT`
 - **UI FE:** shadcn/ui trên Tailwind, quy chuẩn UI/UX chi tiết ở `fe/CLAUDE.md`; quy chuẩn BE ở `be/CLAUDE.md`
-- **Auth:** email + mật khẩu, JWT, chưa có quên mật khẩu/OAuth
+- **Auth:** email + mật khẩu, JWT, quên mật khẩu qua email (Mailjet, liên kết một lần hết hạn sau 30 phút); chưa có xác thực email/OAuth
 - **State FE:** Redux Toolkit (không dùng TanStack Query)
-- **Thông báo:** PWA + Web Push và danh sách thông báo trong app; chưa làm native app/email
+- **Thông báo:** PWA + Web Push và danh sách thông báo trong app; chưa làm native app; email chỉ dùng cho đặt lại mật khẩu
 - **Hoãn:** MVP chỉ có một mức "hoãn đến mai" (+1 ngày, giữ giờ)
 - **Lịch:** chỉ có `DAILY`, `EVERY_N_DAYS`, `ONCE`; chưa có lịch theo thứ trong tuần hay nhiều mốc giờ trong ngày
 - **Dữ liệu cá:** nhập tay (tên loài + số lượng + còn sống/đã chết), chưa có thư viện loài

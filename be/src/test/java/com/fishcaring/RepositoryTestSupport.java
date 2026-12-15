@@ -8,6 +8,7 @@ import com.fishcaring.repository.CareLogRepository;
 import com.fishcaring.repository.CareTaskRepository;
 import com.fishcaring.repository.FeedbackRepository;
 import com.fishcaring.repository.NotificationRepository;
+import com.fishcaring.repository.PasswordResetTokenRepository;
 import com.fishcaring.repository.PushSubscriptionRepository;
 import com.fishcaring.repository.TankFishRepository;
 import com.fishcaring.repository.TankRepository;
@@ -35,7 +36,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
         CareLogRepository.class,
         NotificationRepository.class,
         PushSubscriptionRepository.class,
-        FeedbackRepository.class
+        FeedbackRepository.class,
+        PasswordResetTokenRepository.class
 })
 public abstract class RepositoryTestSupport {
 
@@ -59,6 +61,8 @@ public abstract class RepositoryTestSupport {
     protected PushSubscriptionRepository pushSubscriptions;
     @Autowired
     protected FeedbackRepository feedbacks;
+    @Autowired
+    protected PasswordResetTokenRepository resetTokens;
 
     protected long newUser(String email) {
         return users.insert(email, "hash", "User " + email, NOW);

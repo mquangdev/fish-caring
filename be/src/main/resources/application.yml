@@ -29,7 +29,16 @@ app:
     public-key: ${VAPID_PUBLIC_KEY:}
     private-key: ${VAPID_PRIVATE_KEY:}
     subject: ${VAPID_SUBJECT:}
-  # Register and login: attempts per client address and route within the window (429 after that)
+  # Password reset emails through Mailjet: all of MAILJET_API_KEY, MAILJET_SECRET_KEY, MAIL_SENDER_EMAIL and
+  # APP_URL, or none
+  # (then no email is sent). APP_URL is the public address of the web app, used in the link.
+  mail:
+    mailjet-api-key: ${MAILJET_API_KEY:}
+    mailjet-secret-key: ${MAILJET_SECRET_KEY:}
+    sender-email: ${MAIL_SENDER_EMAIL:}
+    sender-name: ${MAIL_SENDER_NAME:Fish Caring}
+    app-url: ${APP_URL:}
+  # Register, login and password reset: attempts per client address and route within the window (429 after that)
   rate-limit:
     enabled: ${RATE_LIMIT_ENABLED:true}
     max-attempts: ${RATE_LIMIT_MAX_ATTEMPTS:20}

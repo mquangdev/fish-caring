@@ -69,4 +69,14 @@ public class UserRepository {
                 .update();
         return rows > 0;
     }
+
+    /** Returns true when the user exists and the password hash was replaced. */
+    public boolean updatePasswordHash(long id, String passwordHash, LocalDateTime now) {
+        int rows = jdbc.sql(UserSql.UPDATE_PASSWORD_HASH)
+                .param("id", id)
+                .param("passwordHash", passwordHash)
+                .param("now", now)
+                .update();
+        return rows > 0;
+    }
 }
