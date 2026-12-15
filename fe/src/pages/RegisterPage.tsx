@@ -3,11 +3,16 @@ import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { AuthLayout } from '@/components/AuthLayout'
 import { FormField } from '@/components/FormField'
 import { Button } from '@/components/ui/button'
-import { validateDisplayName, validateEmail, validatePassword } from '@/lib/validation'
+import { validateDisplayName, validateEmail, validatePassword, validatePasswordConfirm } from '@/lib/validation'
 import { clearAuthError, register } from '@/store/authSlice'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
 
-type FieldErrors = { displayName?: string | null; email?: string | null; password?: string | null }
+type FieldErrors = {
+  displayName?: string | null
+  email?: string | null
+  password?: string | null
+  confirmPassword?: string | null
+}
 
 export default function RegisterPage() {
   const dispatch = useAppDispatch()
@@ -17,6 +22,7 @@ export default function RegisterPage() {
   const [displayName, setDisplayName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [errors, setErrors] = useState<FieldErrors>({})
 
   useEffect(() => {
@@ -35,9 +41,10 @@ export default function RegisterPage() {
       displayName: validateDisplayName(displayName),
       email: validateEmail(email),
       password: validatePassword(password),
+      confirmPassword: validatePasswordConfirm(password, confirmPassword),
     }
     setErrors(next)
-    if (next.displayName || next.email || next.password) return
+    if (next.displayName || next.email || next.password || next.confirmPassword) return
 
     const result = await dispatch(
       register({ displayName: displayName.trim(), email: email.trim(), password }),
@@ -85,6 +92,15 @@ export default function RegisterPage() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           error={shown('password')}
+        />
+        <FormField
+          id="confirmPassword"
+          label="Nhập lại mật khẩu"
+          type="password"
+          autoComplete="new-password"
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+          error={shown('confirmPassword')}
         />
         <Button type="submit" size="lg" disabled={submitting}>
           {submitting ? 'Đang tạo tài khoản...' : 'Đăng ký'}

@@ -16,10 +16,12 @@ function renderRegister() {
   )
 }
 
-async function fill(name: string, email: string, password: string) {
+/** `confirm` defaults to the same text as the password, like a user who typed it twice correctly. */
+async function fill(name: string, email: string, password: string, confirm = password) {
   if (name) await userEvent.type(screen.getByLabelText('Tên hiển thị'), name)
   if (email) await userEvent.type(screen.getByLabelText('Email'), email)
   if (password) await userEvent.type(screen.getByLabelText('Mật khẩu'), password)
+  if (confirm) await userEvent.type(screen.getByLabelText('Nhập lại mật khẩu'), confirm)
   await userEvent.click(screen.getByRole('button', { name: 'Đăng ký' }))
 }
 
@@ -33,6 +35,28 @@ describe('RegisterPage', () => {
     expect(screen.getByText('Vui lòng nhập tên hiển thị.')).toBeInTheDocument()
     expect(screen.getByText('Vui lòng nhập email.')).toBeInTheDocument()
     expect(screen.getByText('Vui lòng nhập mật khẩu.')).toBeInTheDocument()
+    expect(screen.getByText('Vui lòng nhập lại mật khẩu.')).toBeInTheDocument()
+    expect(api.calls).toHaveLength(0)
+  })
+
+  it('asks the user to type the password again and checks that both match', async () => {
+    const api = mockApi({})
+    renderRegister()
+
+    await fill('Alice', 'alice@example.com', 'secret-pass', 'secret-pasz')
+
+    expect(screen.getByText('Mật khẩu nhập lại chưa khớp.')).toBeInTheDocument()
+    expect(api.calls).toHaveLength(0)
+  })
+
+  it('does not ask again when the first password is missing and only the second is typed', async () => {
+    const api = mockApi({})
+    renderRegister()
+
+    await fill('Alice', 'alice@example.com', '', 'secret-pass')
+
+    expect(screen.getByText('Vui lòng nhập mật khẩu.')).toBeInTheDocument()
+    expect(screen.getByText('Mật khẩu nhập lại chưa khớp.')).toBeInTheDocument()
     expect(api.calls).toHaveLength(0)
   })
 
@@ -86,6 +110,7 @@ describe('RegisterPage', () => {
     renderRegister()
 
     expect(screen.getByLabelText('Mật khẩu')).toHaveAttribute('autocomplete', 'new-password')
+    expect(screen.getByLabelText('Nhập lại mật khẩu')).toHaveAttribute('autocomplete', 'new-password')
     expect(screen.getByLabelText('Email')).toHaveAttribute('autocomplete', 'email')
   })
 })
