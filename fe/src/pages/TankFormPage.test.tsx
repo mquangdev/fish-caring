@@ -252,7 +252,7 @@ describe('TankFormPage (create)', () => {
     await userEvent.type(within(rows[0]).getByLabelText('Loài'), 'Mới')
     await userEvent.clear(within(rows[0]).getByLabelText('Số lượng'))
     await userEvent.type(within(rows[0]).getByLabelText('Số lượng'), '12')
-    await userEvent.click(within(rows[0]).getByRole('radio', { name: 'Đã chết' }))
+    await userEvent.click(within(rows[0]).getByRole('switch'))
     await userEvent.click(screen.getByRole('button', { name: 'Lưu' }))
 
     await screen.findByText('Chi tiết bể')
@@ -321,7 +321,7 @@ describe('TankFormPage (edit)', () => {
     const rows = screen.getAllByTestId('fish-row')
     expect(within(rows[0]).getByLabelText('Loài')).toHaveValue('Guppy')
     expect(within(rows[1]).getByLabelText('Loài')).toHaveValue('Neon')
-    expect(within(rows[1]).getByRole('radio', { name: 'Đã chết' })).toHaveAttribute('aria-checked', 'true')
+    expect(within(rows[1]).getByRole('switch')).toHaveAttribute('aria-checked', 'false')
   })
 
   it('takes the setup date as dd/MM/yyyy and sends it as an ISO date', async () => {

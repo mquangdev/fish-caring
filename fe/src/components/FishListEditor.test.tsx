@@ -41,12 +41,12 @@ describe('FishListEditor', () => {
     await userEvent.type(within(row).getByLabelText('Loài'), 'Neon')
     await userEvent.clear(within(row).getByLabelText('Số lượng'))
     await userEvent.type(within(row).getByLabelText('Số lượng'), '12')
-    await userEvent.click(within(row).getByRole('radio', { name: 'Đã chết' }))
+    await userEvent.click(within(row).getByRole('switch'))
 
     expect(within(row).getByLabelText('Loài')).toHaveValue('Neon')
     expect(within(row).getByLabelText('Số lượng')).toHaveValue('12')
-    expect(within(row).getByRole('radio', { name: 'Đã chết' })).toHaveAttribute('aria-checked', 'true')
-    expect(within(row).getByRole('radio', { name: 'Còn sống' })).toHaveAttribute('aria-checked', 'false')
+    expect(within(row).getByRole('switch')).toHaveAttribute('aria-checked', 'false')
+    expect(within(row).getByText('Đã chết')).toBeInTheDocument()
   })
 
   it('removes only the chosen row', async () => {

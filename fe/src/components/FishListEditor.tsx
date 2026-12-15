@@ -1,16 +1,10 @@
 import { Plus, Trash2 } from 'lucide-react'
 import { FormField } from '@/components/FormField'
 import { Button } from '@/components/ui/button'
-import { SegmentedControl } from '@/components/ui/segmented-control'
+import { Switch } from '@/components/ui/switch'
 import { FISH_STATUS_LABELS } from '@/lib/labels'
 import { newFishRow, type FishRow } from '@/lib/fishRows'
 import type { FishRowErrors } from '@/lib/validation'
-import type { FishStatus } from '@/types/api'
-
-const STATUS_OPTIONS = (Object.keys(FISH_STATUS_LABELS) as FishStatus[]).map((value) => ({
-  value,
-  label: FISH_STATUS_LABELS[value],
-}))
 
 interface FishListEditorProps {
   rows: FishRow[]
@@ -92,14 +86,18 @@ export function FishListEditor({ rows, onChange, errors = {}, listError, disable
                     />
                   </div>
                   <div className="flex flex-1 flex-col gap-2">
-                    <span className="text-sm leading-none font-medium">Trạng thái</span>
-                    <SegmentedControl
-                      label={`Trạng thái của ${row.speciesName || 'dòng cá'}`}
-                      value={row.status}
-                      options={STATUS_OPTIONS}
-                      disabled={disabled}
-                      onChange={(status) => updateRow(row.key, { status })}
-                    />
+                    <span id={`${row.key}-status`} className="text-sm leading-none font-medium">
+                      Trạng thái
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <Switch
+                        aria-labelledby={`${row.key}-status`}
+                        checked={row.status === 'ALIVE'}
+                        disabled={disabled}
+                        onCheckedChange={(alive) => updateRow(row.key, { status: alive ? 'ALIVE' : 'DEAD' })}
+                      />
+                      <span className="w-20 text-sm text-muted-foreground">{FISH_STATUS_LABELS[row.status]}</span>
+                    </div>
                   </div>
                 </div>
               </li>
